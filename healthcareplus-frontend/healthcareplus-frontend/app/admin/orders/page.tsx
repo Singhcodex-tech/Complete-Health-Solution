@@ -25,6 +25,7 @@ import {
   type AnalyticsSummary,
 } from "@/lib/api";
 import SectionHeading from "@/components/SectionHeading";
+import { PaymentStatusBadge } from "@/components/payments/PaymentBadge";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   pending: "Pending",
@@ -199,6 +200,7 @@ export default function AdminOrdersPage() {
                   <th className="px-4 py-2.5 font-medium text-ink-soft">Pickup</th>
                   <th className="px-4 py-2.5 font-medium text-ink-soft">Tests</th>
                   <th className="px-4 py-2.5 font-medium text-ink-soft">Amount</th>
+                  <th className="px-4 py-2.5 font-medium text-ink-soft">Payment</th>
                   <th className="px-4 py-2.5 font-medium text-ink-soft">Status</th>
                   <th className="px-4 py-2.5 font-medium text-ink-soft">Rider</th>
                   <th className="px-4 py-2.5 font-medium text-ink-soft">Actions</th>
@@ -393,6 +395,15 @@ function OrderRow({
         )}
       </td>
       <td className="px-4 py-2.5 font-mono-tight text-ink">₹{order.total_amount.toFixed(0)}</td>
+      <td className="px-4 py-2.5">
+        {order.payment ? (
+          <Link href={`/admin/payments?q=${order.payment.receipt_no}`} title="Open in Payments">
+            <PaymentStatusBadge method={order.payment.method} status={order.payment.status} />
+          </Link>
+        ) : (
+          <span className="text-ink-soft/60">—</span>
+        )}
+      </td>
       <td className="px-4 py-2.5">
         <span
           className={`rounded-full border px-2.5 py-1 text-[11.5px] font-semibold ${STATUS_COLOR[order.status]}`}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X, PhoneCall, User, LogOut, LayoutDashboard, ChevronDown, Stethoscope, FlaskConical, ClipboardList, Search } from "lucide-react";
+import { Menu, X, PhoneCall, User, LogOut, LayoutDashboard, ChevronDown, Stethoscope, FlaskConical, ClipboardList, Search, IndianRupee } from "lucide-react";
 import HeaderSearch from "@/components/HeaderSearch";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -21,6 +21,7 @@ const adminLinks = [
   { href: "/admin/doctors", label: "Doctors", icon: Stethoscope },
   { href: "/admin/labs", label: "Labs", icon: FlaskConical },
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
+  { href: "/admin/payments", label: "Payments", icon: IndianRupee },
 ];
 
 export default function Navbar() {
@@ -53,12 +54,8 @@ export default function Navbar() {
       }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 md:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5 mr-6 lg:mr-10">
-          <span className="relative flex h-3 w-3">
-            <span className="pulse-ring absolute inline-flex h-full w-full text-accent opacity-60" />
-            <span className="relative inline-flex h-3 w-3 rounded-full bg-accent" />
-          </span>
-          <span className="font-display text-xl font-semibold tracking-tight text-ink">
+        <Link href="/" aria-label="Jeevan home" className="flex shrink-0 items-center mr-6 lg:mr-10">
+          <span className="font-display text-[28px] font-bold leading-none tracking-tight text-primary sm:text-[32px]">
             Jeevan
           </span>
         </Link>
@@ -143,6 +140,14 @@ export default function Navbar() {
                   className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary-soft px-3.5 py-2 text-[13.5px] font-semibold text-primary hover:bg-primary/10"
                 >
                   <LayoutDashboard className="h-4 w-4 shrink-0" /> My Orders
+                </Link>
+              )}
+              {user.role === "patient" && (
+                <Link
+                  href="/my-orders"
+                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary-soft px-3.5 py-2 text-[13.5px] font-semibold text-primary hover:bg-primary/10"
+                >
+                  <ClipboardList className="h-4 w-4 shrink-0" /> My Orders
                 </Link>
               )}
               <div className="flex shrink-0 items-center gap-2 rounded-full border border-line py-1.5 pl-1.5 pr-3.5">
@@ -251,6 +256,15 @@ export default function Navbar() {
                   className="mt-2 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary-soft px-3 py-2.5 text-[15px] font-semibold text-primary"
                 >
                   <LayoutDashboard className="h-4 w-4" /> My Orders
+                </Link>
+              )}
+              {!loading && user?.role === "patient" && (
+                <Link
+                  href="/my-orders"
+                  onClick={() => setOpen(false)}
+                  className="mt-2 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary-soft px-3 py-2.5 text-[15px] font-semibold text-primary"
+                >
+                  <ClipboardList className="h-4 w-4" /> My Orders
                 </Link>
               )}
               {!loading && user ? (

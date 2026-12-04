@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -9,8 +10,9 @@ import {
   Sparkles,
   ArrowRight,
   MapPin,
-  HeartPulse,
-  Activity,
+  Eye,
+  Target,
+  CheckCircle2,
 } from "lucide-react";
 import VitalsDivider from "@/components/VitalsDivider";
 import SectionHeading from "@/components/SectionHeading";
@@ -18,6 +20,15 @@ import OfferTileCard from "@/components/OfferTileCard";
 import FaqItem from "@/components/FaqItem";
 import ContactForm from "@/components/ContactForm";
 import { homeOfferTiles, faqs, partners } from "@/lib/data";
+
+const missionPoints = [
+  "To bring professional healthcare services to people’s homes.",
+  "To make medical consultations and diagnostic facilities easily accessible.",
+  "To provide reliable nursing, critical care, and emergency support.",
+  "To connect patients with qualified doctors and healthcare professionals.",
+  "To simplify access to medical equipment, health insurance, and wellness services.",
+  "To deliver patient-centric, affordable, and compassionate healthcare solutions.",
+];
 
 const whyUs = [
   {
@@ -75,8 +86,14 @@ export default function Home() {
 
             <div className="mt-5 flex flex-wrap items-center gap-3 sm:mt-6 md:mt-8">
               <Link
+                href="/price-search"
+                className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-[14.5px] font-semibold text-white shadow-sm shadow-primary/30 transition-transform hover:scale-[1.02] hover:bg-primary-dark"
+              >
+                <MapPin className="h-4 w-4" /> Compare lab prices near you
+              </Link>
+              <Link
                 href="/booking"
-                className="rounded-full bg-primary px-6 py-3 text-[14.5px] font-semibold text-white shadow-sm shadow-primary/30 transition-transform hover:scale-[1.02] hover:bg-primary-dark"
+                className="rounded-full border border-primary px-6 py-3 text-[14.5px] font-semibold text-primary transition-colors hover:bg-primary-soft"
               >
                 Book a Visit
               </Link>
@@ -89,76 +106,22 @@ export default function Home() {
             </div>
           </motion.div>
 
-          {/* Illustration / vitals card — desktop only */}
+          {/* Hero illustration — desktop only */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.94 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, delay: 0.15 }}
-            className="relative mx-auto hidden w-full max-w-md lg:block"
+            className="relative mx-auto hidden w-full max-w-[600px] lg:block"
           >
-            <div className="rounded-[28px] border border-line bg-paper-raised p-6 shadow-2xl shadow-ink/10">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <HeartPulse className="h-5 w-5 text-emergency" />
-                  <span className="text-[13.5px] font-semibold text-ink">
-                    Live Vitals Feed
-                  </span>
-                </div>
-                <span className="rounded-full bg-accent-soft px-2.5 py-1 text-[11px] font-medium text-accent">
-                  Stable
-                </span>
-              </div>
-
-              <VitalsDivider className="mt-4" color="var(--emergency)" />
-
-              <div className="mt-4 grid grid-cols-3 gap-3">
-                <div className="rounded-xl bg-paper p-3 text-center">
-                  <p className="font-display text-lg font-semibold text-ink">72</p>
-                  <p className="text-[11px] text-ink-soft">BPM</p>
-                </div>
-                <div className="rounded-xl bg-paper p-3 text-center">
-                  <p className="font-display text-lg font-semibold text-ink">98%</p>
-                  <p className="text-[11px] text-ink-soft">SpO2</p>
-                </div>
-                <div className="rounded-xl bg-paper p-3 text-center">
-                  <p className="font-display text-lg font-semibold text-ink">120/80</p>
-                  <p className="text-[11px] text-ink-soft">BP</p>
-                </div>
-              </div>
-
-              <div className="mt-5 flex items-center gap-3 rounded-xl border border-line p-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-soft">
-                  <Activity className="h-5 w-5 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-[13.5px] font-medium text-ink">
-                    Nurse en route
-                  </p>
-                  <p className="text-[12px] text-ink-soft">Arriving in 14 minutes</p>
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-center gap-3 rounded-xl border border-line p-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft">
-                  <MapPin className="h-5 w-5 text-accent" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-[13.5px] font-medium text-ink">
-                    Ambulance dispatched
-                  </p>
-                  <p className="text-[12px] text-ink-soft">Dispatched to your location</p>
-                </div>
-              </div>
-            </div>
-
-            <motion.div
-              animate={{ y: [0, -8, 0] }}
-              transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
-              className="absolute -left-6 -top-6 hidden rounded-2xl border border-line bg-paper-raised px-4 py-3 shadow-lg shadow-ink/10 sm:block"
-            >
-              <p className="text-[12px] text-ink-soft">Doctors online</p>
-              <p className="font-display text-lg font-semibold text-primary">1,240+</p>
-            </motion.div>
+            <Image
+              src="/hero-nurse.webp"
+              alt="Jeevan: your complete health solution at home. Medicine delivery, sample collection, home nurse care, doctor consultation, lab tests and reports, and ambulance support."
+              width={1400}
+              height={1136}
+              priority
+              sizes="(min-width: 1024px) 600px, 0px"
+              className="h-auto w-full drop-shadow-xl"
+            />
           </motion.div>
         </div>
 
@@ -189,42 +152,74 @@ export default function Home() {
       </section>
 
       {/* ABOUT */}
-      <section id="about" className="bg-paper-raised py-20">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-14 px-5 md:px-8 lg:grid-cols-2">
-          <div>
-            <SectionHeading
-              eyebrow="About Jeevan"
-              title="Built by clinicians. Designed for families."
-              description="Jeevan began with a simple frustration: getting reliable medical care at home shouldn't take a dozen phone calls. Today, we coordinate doctors, nurses, diagnostics and emergency response through one platform — vetted, tracked, and available around the clock."
-            />
-            <div className="mt-8 grid grid-cols-2 gap-6">
-              <div>
-                <p className="font-display text-2xl font-semibold text-primary">2023</p>
-                <p className="text-[13px] text-ink-soft">Founded in India</p>
+      <section id="about" className="bg-paper-raised py-16 md:py-20">
+        <div className="mx-auto max-w-7xl px-5 md:px-8">
+          <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-14">
+            <div>
+              <SectionHeading
+                eyebrow="About Us"
+                title="Your Trusted Partner for Complete Healthcare Solutions"
+                description="We are a comprehensive healthcare solutions company committed to making quality healthcare accessible, convenient, and affordable for everyone."
+              />
+              <div className="mt-5 space-y-4 text-[14px] leading-relaxed text-ink-soft sm:text-[15px]">
+                <p>
+                  Our mission is to bring healthcare closer to people by integrating medical expertise,
+                  professional nursing care, diagnostic services, emergency support, and advanced medical
+                  facilities under one roof.
+                </p>
+                <p>
+                  From doctor consultations and nursing services at home to ICU setup, diagnostic testing,
+                  physiotherapy, ambulance assistance, and health insurance solutions, we provide a complete
+                  range of healthcare services designed around the needs of patients and their families.
+                </p>
+                <p>
+                  We believe that quality healthcare should not be limited to hospitals. With our network of
+                  qualified healthcare professionals, medical experts, and service partners, we strive to
+                  deliver reliable and personalized healthcare services at your doorstep.
+                </p>
               </div>
-              <div>
-                <p className="font-display text-2xl font-semibold text-primary">40+</p>
-                <p className="text-[13px] text-ink-soft">Cities served nationwide</p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4">
+              <div className="rounded-2xl bg-primary-soft p-7 sm:p-8">
+                <p className="font-display text-2xl font-semibold italic leading-snug text-primary sm:text-3xl">
+                  One Platform.
+                  <br />
+                  Complete Healthcare.
+                  <br />
+                  Care Beyond Boundaries.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-line p-6 sm:p-7">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-soft">
+                    <Eye className="h-5 w-5 text-primary" />
+                  </span>
+                  <h3 className="font-display text-xl font-semibold text-ink">Our Vision</h3>
+                </div>
+                <p className="mt-3 text-[14px] leading-relaxed text-ink-soft sm:text-[15px]">
+                  To become a trusted and leading integrated healthcare solutions provider, making quality
+                  healthcare accessible to every individual and family.
+                </p>
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2 rounded-2xl bg-primary-soft p-8">
-              <p className="font-display text-3xl italic text-primary">
-                &ldquo;Care that comes to you.&rdquo;
-              </p>
-              <p className="mt-3 text-[14px] text-ink-soft">
-                Our mission, in five words.
-              </p>
+
+          <div className="mt-6 rounded-2xl border border-line p-6 sm:p-8">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft">
+                <Target className="h-5 w-5 text-accent" />
+              </span>
+              <h3 className="font-display text-xl font-semibold text-ink">Our Mission</h3>
             </div>
-            <div className="rounded-2xl border border-line p-6">
-              <p className="font-display text-2xl font-semibold text-ink">120+</p>
-              <p className="mt-1 text-[13px] text-ink-soft">Verified doctors on network</p>
-            </div>
-            <div className="rounded-2xl border border-line p-6">
-              <p className="font-display text-2xl font-semibold text-ink">96%</p>
-              <p className="mt-1 text-[13px] text-ink-soft">Patient satisfaction score</p>
-            </div>
+            <ul className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3.5 md:grid-cols-2">
+              {missionPoints.map((point) => (
+                <li key={point} className="flex items-start gap-3 text-[14px] leading-relaxed text-ink-soft sm:text-[15px]">
+                  <CheckCircle2 className="mt-0.5 h-[18px] w-[18px] shrink-0 text-accent" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>

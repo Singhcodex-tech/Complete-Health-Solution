@@ -33,6 +33,11 @@
   --font-mono: var(--font-plex-mono);
 }
 
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
 body {
   background: var(--paper);
   color: var(--ink);

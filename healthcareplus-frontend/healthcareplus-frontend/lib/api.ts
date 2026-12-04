@@ -10,6 +10,15 @@ export class ApiError extends Error {
   }
 }
 
+function paymentQuery(f: PaymentFilters): string {
+  const search = new URLSearchParams();
+  Object.entries(f).forEach(([k, v]) => {
+    if (v !== undefined && v !== "" && v !== null) search.set(k, String(v));
+  });
+  const qs = search.toString();
+  return qs ? `?${qs}` : "";
+}
+
 async function request<T>(
   path: string,
   options: RequestInit & { token?: string } = {}
@@ -57,6 +66,7 @@ export type CurrentUser = {
   phone: string;
   role: UserRole;
   is_active: boolean;
+  phone_verified: boolean;
   created_at: string;
 };
 
@@ -83,6 +93,7 @@ export type Booking = {
   notes: string | null;
   status: "pending" | "confirmed" | "in_progress" | "completed" | "cancelled";
   created_at: string;
+  payment: PaymentBrief | null;
 };
 
 export type LabTest = {
@@ -114,6 +125,7 @@ export type LabImportResult = {
 export type LoginOTPPending = {
   otp_required: true;
   user_id: string;
+  role: UserRole | null;
   message: string;
 };
 
@@ -144,6 +156,104 @@ export type OrderLabDropoff = {
   verified_at: string | null;
 };
 
+export type PaymentMethod = "cod" | "online";
+export type PaymentStatus = "pending" | "paid" | "failed" | "refunded" | "cancelled";
+
+/** Embedded in every order. */
+export type PaymentBrief = {
+  id: string;
+  receipt_no: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  amount: number;
+  amount_paise: number;
+  paid_at: string | null;
+};
+
+export type Payment = PaymentBrief & {
+  order_id: string | null;
+  booking_id: string | null;
+  currency: string;
+  provider: string | null;
+  attempts: number;
+  failure_reason: string | null;
+  created_at: string;
+  refunded_at: string | null;
+};
+
+export type PaymentAdmin = Payment & {
+  patient_name: string;
+  patient_phone: string;
+  patient_email: string;
+  kind: "order" | "booking";
+  item_label: string;
+  order_status: string;
+  order_ref: string;
+  test_count: number;
+  lab_names: string[];
+  pickup_date: string | null;
+  provider_order_id: string | null;
+  provider_payment_id: string | null;
+  collected_by_name: string | null;
+  note: string | null;
+  refund_reason: string | null;
+};
+
+export type PaymentEvent = {
+  id: string;
+  event: string;
+  actor_name: string | null;
+  actor_role: string | null;
+  detail: string | null;
+  created_at: string;
+};
+
+export type PaymentAdminDetail = PaymentAdmin & { events: PaymentEvent[] };
+
+export type PaymentList = {
+  items: PaymentAdmin[];
+  total: number;
+  page: number;
+  page_size: number;
+};
+
+export type PaymentSummary = {
+  total_payments: number;
+  paid_total: number;
+  paid_online_total: number;
+  paid_cod_total: number;
+  cod_to_collect_total: number;
+  cod_to_collect_count: number;
+  online_pending_total: number;
+  online_pending_count: number;
+  failed_count: number;
+  refunded_total: number;
+  refunded_count: number;
+};
+
+export type PaymentFilters = {
+  status?: PaymentStatus;
+  method?: PaymentMethod;
+  q?: string;
+  date_from?: string;
+  date_to?: string;
+  page?: number;
+  page_size?: number;
+};
+
+export type StartPayment = {
+  payment_id: string;
+  provider: string;
+  provider_order_id: string;
+  key_id: string;
+  amount_paise: number;
+  currency: string;
+  receipt_no: string;
+  prefill_name: string;
+  prefill_email: string;
+  prefill_phone: string;
+};
+
 export type Order = {
   id: string;
   patient_id: string;
@@ -160,6 +270,7 @@ export type Order = {
   completed_at: string | null;
   items: OrderItem[];
   lab_dropoffs: OrderLabDropoff[];
+  payment: PaymentBrief | null;
 };
 
 export type Rider = {
@@ -385,6 +496,31 @@ export const api = {
 
     me: (token: string) =>
       request<CurrentUser>("/api/v1/auth/me", { token }),
+
+    forgotPassword: (payload: { email: string }) =>
+      request<{ message: string }>("/api/v1/auth/forgot-password", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+
+    resetPassword: (payload: { email: string; code: string; new_password: string }) =>
+      request<{ message: string }>("/api/v1/auth/reset-password", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
+
+    sendPhoneOtp: (token: string) =>
+      request<{ message: string }>("/api/v1/auth/phone/send-otp", {
+        method: "POST",
+        token,
+      }),
+
+    verifyPhone: (token: string, code: string) =>
+      request<CurrentUser>("/api/v1/auth/phone/verify", {
+        method: "POST",
+        token,
+        body: JSON.stringify({ code }),
+      }),
   },
 
   patients: {
@@ -484,6 +620,7 @@ export const api = {
         is_emergency?: boolean;
         notes?: string;
         doctor_id?: string;
+        payment_method?: PaymentMethod;
       }
     ) =>
       request<Booking>("/api/v1/bookings/", {
@@ -494,6 +631,9 @@ export const api = {
 
     mine: (token: string) =>
       request<Booking[]>("/api/v1/bookings/me", { token }),
+
+    /** Starting price in rupees for each service that takes payment at booking. */
+    pricing: () => request<Record<string, number>>("/api/v1/bookings/pricing"),
   },
 
   labs: {
@@ -659,6 +799,88 @@ export const api = {
     labDetail: (labId: string) => request<LabBranchDetail>(`/api/v1/prices/labs/${labId}`),
   },
 
+  payments: {
+    mine: (token: string) => request<Payment[]>("/api/v1/payments/me", { token }),
+
+    start: (token: string, id: string) =>
+      request<StartPayment>(`/api/v1/payments/${id}/start`, { method: "POST", token }),
+
+    /** Test gateway only: simulates the customer paying; real gateways skip this. */
+    mockPay: (token: string, id: string) =>
+      request<{ provider_payment_id: string; provider_signature: string }>(
+        `/api/v1/payments/${id}/mock-pay`,
+        { method: "POST", token }
+      ),
+
+    verify: (token: string, id: string, body: { provider_payment_id: string; provider_signature: string }) =>
+      request<Payment>(`/api/v1/payments/${id}/verify`, {
+        method: "POST",
+        token,
+        body: JSON.stringify(body),
+      }),
+
+    fail: (token: string, id: string, reason?: string) =>
+      request<Payment>(`/api/v1/payments/${id}/fail`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ reason }),
+      }),
+
+    changeMethod: (token: string, id: string, method: PaymentMethod) =>
+      request<Payment>(`/api/v1/payments/${id}/change-method`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ method }),
+      }),
+
+    collect: (token: string, id: string, note?: string) =>
+      request<Payment>(`/api/v1/payments/${id}/collect`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ note }),
+      }),
+
+    adjustAmount: (token: string, id: string, amount: number, reason: string) =>
+      request<Payment>(`/api/v1/payments/${id}/adjust-amount`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ amount, reason }),
+      }),
+
+    refund: (token: string, id: string, reason: string) =>
+      request<Payment>(`/api/v1/payments/${id}/refund`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ reason }),
+      }),
+
+    adminList: (token: string, f: PaymentFilters = {}) =>
+      request<PaymentList>(`/api/v1/payments/admin/list${paymentQuery(f)}`, { token }),
+
+    adminSummary: (token: string, f: Pick<PaymentFilters, "date_from" | "date_to"> = {}) =>
+      request<PaymentSummary>(`/api/v1/payments/admin/summary${paymentQuery(f)}`, { token }),
+
+    adminDetail: (token: string, id: string) =>
+      request<PaymentAdminDetail>(`/api/v1/payments/admin/${id}`, { token }),
+
+    /** Downloads the filtered payments as a CSV file (needs the auth header, so not a plain link). */
+    exportCsv: async (token: string, f: PaymentFilters = {}) => {
+      const { page: _p, page_size: _s, ...filters } = f;
+      void _p;
+      void _s;
+      const res = await fetch(`${API_BASE_URL}/api/v1/payments/admin/export.csv${paymentQuery(filters)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new ApiError("Couldn't export payments.", res.status);
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "jeevan-payments.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    },
+  },
+
   orders: {
     create: (
       token: string,
@@ -669,6 +891,7 @@ export const api = {
         pickup_date: string;
         pickup_time: string;
         notes?: string;
+        payment_method?: PaymentMethod;
       }
     ) =>
       request<Order>("/api/v1/orders/", { method: "POST", token, body: JSON.stringify(payload) }),

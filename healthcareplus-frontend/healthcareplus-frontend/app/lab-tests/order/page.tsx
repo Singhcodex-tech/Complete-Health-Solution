@@ -16,7 +16,10 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { api, ApiError, type Order } from "@/lib/api";
+import PhoneVerifyCard from "@/components/PhoneVerifyCard";
+import { api, ApiError, type Order, type PaymentBrief, type PaymentMethod } from "@/lib/api";
+import PaymentMethodPicker from "@/components/payments/PaymentMethodPicker";
+import PaymentPanel from "@/components/payments/PaymentPanel";
 import SectionHeading from "@/components/SectionHeading";
 import { LAB_SELECTION_STORAGE_KEY, type StoredLabSelection } from "@/lib/data";
 
@@ -41,6 +44,8 @@ export default function OrderLabTestPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("online");
+  const [confirmedPayment, setConfirmedPayment] = useState<PaymentBrief | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,9 +93,11 @@ export default function OrderLabTestPage() {
         pickup_date: date,
         pickup_time: `${time}:00`,
         notes: notes || undefined,
+        payment_method: paymentMethod,
       });
 
       setConfirmedOrder(order);
+      setConfirmedPayment(order.payment);
       if (typeof window !== "undefined") {
         window.sessionStorage.removeItem(LAB_SELECTION_STORAGE_KEY);
       }
@@ -161,12 +168,30 @@ export default function OrderLabTestPage() {
             </div>
           ))}
         </div>
-        <Link
-          href="/lab-partners"
-          className="mt-6 inline-block rounded-full bg-primary px-6 py-3 text-[14px] font-semibold text-white hover:bg-primary-dark"
-        >
-          Book another test
-        </Link>
+        {confirmedPayment && token && (
+          <div className="mt-6">
+            <PaymentPanel
+              payment={confirmedPayment}
+              token={token}
+              autoStart={paymentMethod === "online"}
+              onUpdated={(p) => setConfirmedPayment((prev) => (prev ? { ...prev, ...p } : p))}
+            />
+          </div>
+        )}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/my-orders"
+            className="inline-block rounded-full bg-primary px-6 py-3 text-[14px] font-semibold text-white hover:bg-primary-dark"
+          >
+            View my orders
+          </Link>
+          <Link
+            href="/lab-partners"
+            className="inline-block rounded-full border border-line px-6 py-3 text-[14px] font-semibold text-ink hover:border-primary hover:text-primary"
+          >
+            Book another test
+          </Link>
+        </div>
       </div>
     );
   }
@@ -189,6 +214,8 @@ export default function OrderLabTestPage() {
         title="Book a sample pickup"
         description="Confirm the tests you picked, then choose when and where a rider should collect the sample."
       />
+
+      <PhoneVerifyCard />
 
       <form onSubmit={handleSubmit} className="mt-8 space-y-6">
         <div>
@@ -285,6 +312,8 @@ export default function OrderLabTestPage() {
           />
         </div>
 
+        <PaymentMethodPicker value={paymentMethod} onChange={setPaymentMethod} />
+
         <AnimatePresence>
           {error && (
             <motion.div
@@ -303,7 +332,11 @@ export default function OrderLabTestPage() {
           disabled={submitting || selection.length === 0}
           className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-[14.5px] font-semibold text-white transition-colors hover:bg-primary-dark disabled:opacity-50"
         >
-          {submitting ? "Placing order…" : `Book pickup${total > 0 ? ` — ₹${total.toFixed(0)}` : ""}`}
+          {submitting
+            ? "Placing order…"
+            : paymentMethod === "online"
+              ? `Place order & pay${total > 0 ? ` — ₹${total.toFixed(0)}` : ""}`
+              : `Place order${total > 0 ? ` — ₹${total.toFixed(0)}` : ""} · pay on pickup`}
           {!submitting && <ArrowRight className="h-4 w-4" />}
         </button>
       </form>

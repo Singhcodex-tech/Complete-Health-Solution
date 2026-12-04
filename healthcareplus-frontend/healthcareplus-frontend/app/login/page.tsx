@@ -15,7 +15,7 @@ import {
   HeartPulse,
   ShieldCheck,
 } from "lucide-react";
-import { useAuth, ApiError, RiderOtpRequiredError } from "@/contexts/AuthContext";
+import { useAuth, ApiError, OtpRequiredError } from "@/contexts/AuthContext";
 import VitalsDivider from "@/components/VitalsDivider";
 import type { UserRole } from "@/lib/api";
 
@@ -48,8 +48,9 @@ function LoginForm() {
       }
       router.push(nextPath);
     } catch (err) {
-      if (err instanceof RiderOtpRequiredError) {
-        router.push(`/rider/login?email=${encodeURIComponent(email)}`);
+      if (err instanceof OtpRequiredError) {
+        const page = err.role === "admin" ? "/admin-login" : "/rider/login";
+        router.push(`${page}?email=${encodeURIComponent(email)}`);
         return;
       }
       if (err instanceof ApiError) {
@@ -72,7 +73,7 @@ function LoginForm() {
         <div className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-accent/10 blur-3xl" />
 
         <div className="relative">
-          <span className="font-display text-2xl font-semibold text-white">
+          <span className="font-display text-4xl font-bold leading-none tracking-tight text-white">
             Jeevan
           </span>
           <h1 className="mt-16 max-w-md font-display text-4xl font-semibold leading-tight text-white">
@@ -178,8 +179,10 @@ function LoginForm() {
                   <input
                     required
                     type={showPassword ? "text" : "password"}
-                    placeholder="Password"
-                    minLength={6}
+                    placeholder={mode === "register" ? "Password (8+ chars, letter & number)" : "Password"}
+                    minLength={mode === "register" ? 8 : undefined}
+                    pattern={mode === "register" ? "(?=.*[A-Za-z])(?=.*\\d).{8,}" : undefined}
+                    title={mode === "register" ? "At least 8 characters, with a letter and a number" : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className={inputClass}
@@ -197,6 +200,14 @@ function LoginForm() {
                     )}
                   </button>
                 </FieldWrap>
+
+                {mode === "login" && (
+                  <div className="-mt-1 text-right">
+                    <Link href="/forgot-password" className="text-[13px] font-medium text-primary hover:underline">
+                      Forgot password?
+                    </Link>
+                  </div>
+                )}
 
                 {mode === "register" && (
                   <div className="flex flex-col gap-1.5">

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, FormEvent } from "react";
+import { Suspense, useEffect, useState, FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -8,7 +8,11 @@ import { CalendarClock, CheckCircle2, LogIn, Siren } from "lucide-react";
 import SectionHeading from "@/components/SectionHeading";
 import { services } from "@/lib/data";
 import { useAuth } from "@/contexts/AuthContext";
-import { api, ApiError } from "@/lib/api";
+import PhoneVerifyCard from "@/components/PhoneVerifyCard";
+import { api, ApiError, type PaymentBrief, type PaymentMethod } from "@/lib/api";
+import { rupees } from "@/lib/format";
+import PaymentMethodPicker from "@/components/payments/PaymentMethodPicker";
+import PaymentPanel from "@/components/payments/PaymentPanel";
 
 function BookingForm() {
   const params = useSearchParams();
@@ -31,6 +35,16 @@ function BookingForm() {
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [notes, setNotes] = useState(preNotes);
+
+  // Starting price per service comes from the server (the server also decides the amount charged).
+  const [prices, setPrices] = useState<Record<string, number>>({});
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("online");
+  const [bookedPayment, setBookedPayment] = useState<PaymentBrief | null>(null);
+  const price = service ? prices[service] : undefined;
+
+  useEffect(() => {
+    api.bookings.pricing().then(setPrices).catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -55,14 +69,16 @@ function BookingForm() {
         .filter(Boolean)
         .join(" — ");
 
-      await api.bookings.create(token, {
+      const booking = await api.bookings.create(token, {
         service_slug: service,
         preferred_date: date,
         preferred_time: `${time}:00`,
         is_emergency: emergency,
         notes: combinedNotes || undefined,
+        payment_method: paymentMethod,
       });
 
+      setBookedPayment(booking.payment);
       setSubmitted(true);
     } catch (err) {
       setError(
@@ -115,17 +131,45 @@ function BookingForm() {
           A care coordinator will call you within 15 minutes to confirm the
           appointment and share provider details.
         </p>
-        <button
-          onClick={() => setSubmitted(false)}
-          className="mt-6 rounded-full bg-primary px-6 py-3 text-[14px] font-semibold text-white hover:bg-primary-dark"
-        >
-          Make another booking
-        </button>
+        {bookedPayment && token && (
+          <div className="mt-6 w-full">
+            <PaymentPanel
+              payment={bookedPayment}
+              token={token}
+              autoStart={paymentMethod === "online"}
+              onUpdated={(p) => setBookedPayment((prev) => (prev ? { ...prev, ...p } : p))}
+            />
+            <p className="mt-2 text-left text-[12px] leading-snug text-ink-soft">
+              This is the starting price. Your coordinator will confirm the final amount before the visit, and you pay only that.
+            </p>
+          </div>
+        )}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/my-orders"
+            className="rounded-full bg-primary px-6 py-3 text-[14px] font-semibold text-white hover:bg-primary-dark"
+          >
+            View my orders &amp; payments
+          </Link>
+          <button
+            onClick={() => {
+              setSubmitted(false);
+              setBookedPayment(null);
+            }}
+            className="rounded-full border border-line px-6 py-3 text-[14px] font-semibold text-ink hover:border-primary hover:text-primary"
+          >
+            Make another booking
+          </button>
+        </div>
       </motion.div>
     );
   }
 
   return (
+    <>
+    <div className="mx-auto max-w-3xl">
+      <PhoneVerifyCard />
+    </div>
     <form
       onSubmit={handleSubmit}
       className="mx-auto max-w-3xl rounded-2xl border border-line bg-paper-raised p-6 shadow-sm shadow-ink/5 md:p-10"
@@ -282,6 +326,24 @@ function BookingForm() {
         </span>
       </button>
 
+      {service && price !== undefined && (
+        <div className="mt-6 space-y-4">
+          <div className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary-soft/50 px-4 py-3">
+            <span className="text-[13.5px] font-medium text-ink">Starting price</span>
+            <span className="font-mono-tight text-lg font-semibold text-primary">{rupees(price)}</span>
+          </div>
+          <PaymentMethodPicker value={paymentMethod} onChange={setPaymentMethod} />
+          <p className="text-[12px] leading-snug text-ink-soft">
+            The final amount is confirmed by your care coordinator before the visit (for example, nursing is billed per day).
+          </p>
+        </div>
+      )}
+      {service && price === undefined && Object.keys(prices).length > 0 && (
+        <p className="mt-6 rounded-xl border border-line bg-paper px-4 py-3 text-[13px] text-ink-soft">
+          This service is priced on request. Our team will share a quote. Nothing to pay right now.
+        </p>
+      )}
+
       {error && (
         <div className="mt-4 rounded-xl border border-emergency/30 bg-emergency-soft px-4 py-3 text-[13px] text-emergency">
           {error}
@@ -293,9 +355,14 @@ function BookingForm() {
         disabled={submitting}
         className="mt-6 w-full rounded-full bg-primary py-4 text-[15px] font-semibold text-white transition-colors hover:bg-primary-dark disabled:opacity-60"
       >
-        {submitting ? "Submitting…" : "Confirm Booking"}
+        {submitting
+          ? "Submitting…"
+          : price !== undefined && paymentMethod === "online"
+            ? `Confirm & pay ${rupees(price)}`
+            : "Confirm Booking"}
       </button>
     </form>
+    </>
   );
 }
 

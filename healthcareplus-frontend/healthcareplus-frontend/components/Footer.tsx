@@ -36,9 +36,8 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-5 py-14 md:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="h-3 w-3 rounded-full bg-accent" />
-              <span className="font-display text-xl font-semibold text-ink">
+            <div className="flex items-center">
+              <span className="font-display text-3xl font-bold leading-none tracking-tight text-primary">
                 Jeevan
               </span>
             </div>

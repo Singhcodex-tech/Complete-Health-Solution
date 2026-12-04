@@ -11,13 +11,17 @@ import { api, ApiError, type CurrentUser, type UserRole } from "@/lib/api";
 
 const TOKEN_KEY = "healthcareplus_token";
 
-export class RiderOtpRequiredError extends Error {
+/** Thrown by login() when the account (rider or admin) must confirm a texted code. */
+export class OtpRequiredError extends Error {
   userId: string;
-  constructor(userId: string) {
-    super("This account requires OTP verification. Use the rider login page.");
+  role: UserRole | null;
+  constructor(userId: string, role: UserRole | null) {
+    super("This account requires OTP verification.");
     this.userId = userId;
+    this.role = role;
   }
 }
+export { OtpRequiredError as RiderOtpRequiredError };
 
 type AuthContextValue = {
   user: CurrentUser | null;
@@ -33,7 +37,8 @@ type AuthContextValue = {
   }) => Promise<void>;
   logout: () => void;
   requestRiderOtp: (email: string, password: string) => Promise<string>;
-  verifyRiderOtp: (userId: string, code: string) => Promise<void>;
+  verifyRiderOtp: (userId: string, code: string) => Promise<UserRole>;
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -80,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password: string) => {
     const res = await api.auth.login({ email, password });
     if ("otp_required" in res) {
-      throw new RiderOtpRequiredError(res.user_id);
+      throw new OtpRequiredError(res.user_id, res.role);
     }
     await applyAuthResponse(res.access_token);
   };
@@ -95,9 +100,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return res.user_id;
   };
 
-  const verifyRiderOtp = async (userId: string, code: string) => {
+  const verifyRiderOtp = async (userId: string, code: string): Promise<UserRole> => {
     const res = await api.auth.verifyLoginOtp({ user_id: userId, code });
     await applyAuthResponse(res.access_token);
+    return res.role;
+  };
+
+  const refreshUser = async () => {
+    if (!token) return;
+    setUser(await api.auth.me(token));
   };
 
   const register = async (payload: {
@@ -119,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, loading, login, register, logout, requestRiderOtp, verifyRiderOtp }}
+      value={{ user, token, loading, login, register, logout, requestRiderOtp, verifyRiderOtp, refreshUser }}
     >
       {children}
     </AuthContext.Provider>

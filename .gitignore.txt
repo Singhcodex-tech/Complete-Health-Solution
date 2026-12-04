@@ -1,0 +1,47 @@
+
+# =========================
+# Node.js dependencies
+# =========================
+node_modules/
+**/node_modules/
+
+# =========================
+# Environment variables and secrets
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# Database files
+# =========================
+*.db
+*.sqlite
+*.sqlite3
+
+# =========================
+# Python cache
+# =========================
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# =========================
+# Build files
+# =========================
+.next/
+dist/
+build/
+
+# =========================
+# Logs
+# =========================
+*.log
+npm-debug.log*
+
+# =========================
+# Operating system
+# =========================
+.DS_Store
+Thumbs.db

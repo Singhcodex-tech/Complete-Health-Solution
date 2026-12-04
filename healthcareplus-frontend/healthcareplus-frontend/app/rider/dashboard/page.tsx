@@ -18,6 +18,8 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { api, ApiError, type Order, type OrderStatus, type OTPPurpose } from "@/lib/api";
 import SectionHeading from "@/components/SectionHeading";
+import { PaymentStatusBadge } from "@/components/payments/PaymentBadge";
+import { rupees } from "@/lib/format";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   pending: "Pending assignment",
@@ -217,6 +219,10 @@ function OrderCard({
                 </p>
               )}
 
+              {order.payment && (
+                <CashCollect payment={order.payment} token={token} onChange={onChange} />
+              )}
+
               {order.status === "assigned" && (
                 <OtpStep
                   key="pickup"
@@ -403,6 +409,59 @@ function GuardCard({
           {cta.label}
         </Link>
       )}
+    </div>
+  );
+}
+
+/** COD orders: the rider collects cash at pickup and records it here. */
+function CashCollect({
+  payment,
+  token,
+  onChange,
+}: {
+  payment: NonNullable<Order["payment"]>;
+  token: string;
+  onChange: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const collect = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.payments.collect(token, payment.id);
+      onChange();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't save. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (payment.method === "cod" && payment.status === "pending") {
+    return (
+      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+        <p className="text-[13.5px] font-semibold text-amber-900">Collect {rupees(payment.amount)} in cash (COD)</p>
+        <p className="mt-0.5 text-[12.5px] text-amber-800">Take the cash from the patient at pickup, then confirm below.</p>
+        <button
+          onClick={collect}
+          disabled={busy}
+          className="mt-3 rounded-full bg-primary px-5 py-2 text-[13px] font-semibold text-white hover:bg-primary-dark disabled:opacity-60"
+        >
+          {busy ? "Saving…" : "I collected the cash"}
+        </button>
+        {error && <p className="mt-2 text-[12.5px] text-emergency">{error}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-ink-soft">
+      <span>Payment</span>
+      <PaymentStatusBadge method={payment.method} status={payment.status} />
+      <span>{rupees(payment.amount)}</span>
+      {payment.method === "online" && payment.status !== "paid" && <span>· not paid yet, don&apos;t collect cash</span>}
     </div>
   );
 }
