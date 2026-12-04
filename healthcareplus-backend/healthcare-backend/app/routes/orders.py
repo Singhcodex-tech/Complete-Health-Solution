@@ -3,7 +3,8 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
-from app.auth.dependencies import require_roles
+from app.auth.dependencies import require_roles, require_verified_patient
+from app.core.ratelimit import rate_limit
 from app.database import get_db
 from app.models.lab import LabTest
 from app.models.order import (
@@ -14,6 +15,7 @@ from app.models.order import (
     OTPPurpose,
 )
 from app.models.patient import Patient
+from app.models.payment import PaymentMethod
 from app.models.user import User, UserRole
 from app.schemas.order import (
     AnalyticsSummary,
@@ -25,6 +27,7 @@ from app.schemas.order import (
     OTPVerifyPayload,
 )
 from app.services.branch_orders import resolve_branch_items
+from app.services.payments import service as payment_service
 from app.services.otp import OTPError, create_and_send_otp, verify_otp
 from app.services.sms import send_sms
 
@@ -49,7 +52,7 @@ def _load(db: Session, order_id: str) -> Order:
 def create_order(
     payload: OrderCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(require_roles(UserRole.PATIENT)),
+    current_user: User = Depends(require_verified_patient),
 ) -> Order:
     patient = db.query(Patient).filter(Patient.user_id == current_user.id).first()
     if patient is None:
@@ -106,16 +109,29 @@ def create_order(
         for cid, cname in seen_companies.items()
     ]
 
+    # The payment record is created in the same transaction as the order, so an
+    # order can never exist without one. Online payments are completed afterwards
+    # through /payments/{id}/start and /verify.
+    order.payment = payment_service.build_payment(
+        order.total_amount, current_user, payload.payment_method
+    )
     db.add(order)
+    db.flush()
+    payment_service.record_created(db, order.payment, current_user)
     db.commit()
     db.refresh(order)
 
     lab_count = len(seen_companies)
     lab_note = f" across {lab_count} labs" if lab_count > 1 else ""
+    pay_note = (
+        "Pay cash to the rider at pickup."
+        if payload.payment_method == PaymentMethod.COD
+        else "Please complete your online payment."
+    )
     send_sms(
         current_user.phone,
         f"Jeevan: Order placed for {len(tests)} test(s){lab_note}, total Rs.{order.total_amount:.0f}. "
-        f"We'll assign a rider for pickup on {order.pickup_date} at {order.pickup_time}.",
+        f"We'll assign a rider for pickup on {order.pickup_date} at {order.pickup_time}. {pay_note}",
     )
 
     return _load(db, order.id)
@@ -276,14 +292,18 @@ def _order_and_patient(db: Session, order_id: str, rider: User) -> tuple[Order, 
     return order, patient
 
 
-@router.post("/{order_id}/otp/request", response_model=OTPActionResponse)
+@router.post(
+    "/{order_id}/otp/request",
+    response_model=OTPActionResponse,
+    dependencies=[Depends(rate_limit("order-otp", 10, 60))],
+)
 def request_order_otp(
     order_id: str,
     payload: OTPRequestPayload,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles(UserRole.RIDER)),
 ) -> OTPActionResponse:
-    if payload.purpose == OTPPurpose.RIDER_LOGIN:
+    if payload.purpose not in (OTPPurpose.PICKUP, OTPPurpose.LAB_DROPOFF):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="That purpose isn't valid for an order"
         )
@@ -331,7 +351,7 @@ def verify_order_otp(
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles(UserRole.RIDER)),
 ) -> OTPActionResponse:
-    if payload.purpose == OTPPurpose.RIDER_LOGIN:
+    if payload.purpose not in (OTPPurpose.PICKUP, OTPPurpose.LAB_DROPOFF):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="That purpose isn't valid for an order"
         )

@@ -1,7 +1,10 @@
+from datetime import timezone
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.security import decode_access_token
 from app.database import get_db
 from app.models.user import User, UserRole
@@ -30,6 +33,12 @@ def get_current_user(
     if user is None or not user.is_active:
         raise credentials_error
 
+    # A password reset logs out every older session.
+    if user.password_changed_at is not None:
+        iat = payload.get("iat")
+        if iat is None or int(iat) < int(user.password_changed_at.replace(tzinfo=timezone.utc).timestamp()):
+            raise credentials_error
+
     return user
 
 
@@ -48,3 +57,13 @@ def require_roles(*allowed_roles: UserRole):
         return current_user
 
     return dependency
+
+
+def require_verified_patient(current_user: User = Depends(require_roles(UserRole.PATIENT))) -> User:
+    """Patient who may place bookings/orders (phone must be verified when enforced)."""
+    if settings.REQUIRE_PHONE_VERIFIED_FOR_BOOKING and not current_user.phone_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Please verify your phone number before booking.",
+        )
+    return current_user

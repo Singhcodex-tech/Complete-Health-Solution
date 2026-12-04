@@ -46,3 +46,8 @@ class Booking(Base):
 
     patient: Mapped["Patient"] = relationship("Patient", back_populates="bookings")
     doctor: Mapped["Doctor"] = relationship("Doctor", back_populates="bookings")
+    # Payment for this booking (see app/models/payment.py); joined so every
+    # booking response carries its payment status. None for quote-only services.
+    payment: Mapped["Payment | None"] = relationship(  # noqa: F821
+        "Payment", back_populates="booking", uselist=False, lazy="joined"
+    )

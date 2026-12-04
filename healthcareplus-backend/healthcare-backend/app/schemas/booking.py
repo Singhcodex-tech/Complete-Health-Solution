@@ -3,6 +3,8 @@ from datetime import date, datetime, time
 from pydantic import BaseModel, ConfigDict
 
 from app.models.booking import BookingStatus
+from app.models.payment import PaymentMethod
+from app.schemas.payment import PaymentBrief
 
 
 class BookingCreate(BaseModel):
@@ -12,6 +14,8 @@ class BookingCreate(BaseModel):
     is_emergency: bool = False
     notes: str | None = None
     doctor_id: str | None = None
+    # How the patient will pay. Ignored for services with no fixed price (custom quote, free).
+    payment_method: PaymentMethod = PaymentMethod.COD
 
 
 class BookingStatusUpdate(BaseModel):
@@ -31,3 +35,4 @@ class BookingOut(BaseModel):
     notes: str | None
     status: BookingStatus
     created_at: datetime
+    payment: PaymentBrief | None = None

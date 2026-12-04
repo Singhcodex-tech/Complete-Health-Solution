@@ -13,11 +13,17 @@ from app.routes import (
     labs,
     orders,
     patients,
+    payments,
     price_search,
     price_upload,
     users,
 )
-from app.db_migrate import backfill_test_categories, ensure_columns
+from app.db_migrate import (
+    backfill_test_categories,
+    ensure_columns,
+    ensure_enum_values,
+    ensure_payment_booking_support,
+)
 from app.seed import seed_lab_companies
 from app.services.price_upload.jobs import mark_interrupted_jobs
 
@@ -52,7 +58,13 @@ def on_startup() -> None:
     # Creates tables if they don't exist yet. Fine for dev/SQLite; swap for
     # Alembic migrations before running this against production Postgres.
     Base.metadata.create_all(bind=engine)
+    if settings.ENVIRONMENT == "production" and settings.PAYMENT_PROVIDER == "mock":
+        logging.getLogger("jeevan.payments").warning(
+            "PAYMENT_PROVIDER=mock in production: online payments are simulated, no real money is collected."
+        )
     ensure_columns(engine)
+    ensure_enum_values(engine)
+    ensure_payment_booking_support(engine)
     backfill_test_categories(engine)
     mark_interrupted_jobs()
 
@@ -80,6 +92,7 @@ app.include_router(doctors.router, prefix=settings.API_V1_PREFIX)
 app.include_router(bookings.router, prefix=settings.API_V1_PREFIX)
 app.include_router(labs.router, prefix=settings.API_V1_PREFIX)
 app.include_router(orders.router, prefix=settings.API_V1_PREFIX)
+app.include_router(payments.router, prefix=settings.API_V1_PREFIX)
 app.include_router(price_upload.router, prefix=settings.API_V1_PREFIX)
 app.include_router(price_search.router, prefix=settings.API_V1_PREFIX)
 app.include_router(geo.router, prefix=settings.API_V1_PREFIX)

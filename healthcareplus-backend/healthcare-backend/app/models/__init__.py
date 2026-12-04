@@ -19,3 +19,4 @@ from app.models.lab_price import (  # noqa: F401
     Test,
     TestAlias,
 )
+from app.models.payment import Payment, PaymentEvent, PaymentMethod, PaymentStatus  # noqa: F401

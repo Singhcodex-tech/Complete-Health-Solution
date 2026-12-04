@@ -14,4 +14,5 @@ class UserOut(BaseModel):
     phone: str
     role: UserRole
     is_active: bool
+    phone_verified: bool = False
     created_at: datetime

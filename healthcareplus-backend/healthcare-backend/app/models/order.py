@@ -35,6 +35,9 @@ class OTPPurpose(str, enum.Enum):
     RIDER_LOGIN = "rider_login"  # 2FA at rider sign-in, tied to a user not an order
     PICKUP = "pickup"  # patient hands sample(s) to rider — once per order
     LAB_DROPOFF = "lab_dropoff"  # rider hands sample to a specific lab — once per lab in the order
+    ADMIN_LOGIN = "admin_login"  # 2FA at admin sign-in
+    PASSWORD_RESET = "password_reset"  # forgot-password code, sent to the account's phone
+    PHONE_VERIFY = "phone_verify"  # proves the user owns the phone number on their account
 
 
 # Which OTP purpose is required to move an order from one status to the next.
@@ -84,6 +87,11 @@ class Order(Base):
     )
     otp_verifications: Mapped[list["OTPVerification"]] = relationship(
         "OTPVerification", back_populates="order", cascade="all, delete-orphan"
+    )
+    # One payment record per order (see app/models/payment.py). Joined so every
+    # order response carries its payment status without extra queries.
+    payment: Mapped["Payment | None"] = relationship(  # noqa: F821
+        "Payment", back_populates="order", uselist=False, lazy="joined"
     )
 
 

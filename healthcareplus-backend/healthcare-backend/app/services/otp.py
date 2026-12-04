@@ -18,6 +18,9 @@ _PURPOSE_LABELS: dict[OTPPurpose, str] = {
     OTPPurpose.RIDER_LOGIN: "rider login",
     OTPPurpose.PICKUP: "sample pickup",
     OTPPurpose.LAB_DROPOFF: "lab drop-off",
+    OTPPurpose.ADMIN_LOGIN: "admin login",
+    OTPPurpose.PASSWORD_RESET: "password reset",
+    OTPPurpose.PHONE_VERIFY: "phone verification",
 }
 
 

@@ -20,8 +20,14 @@ def main() -> None:
     phone = input("Admin phone: ").strip()
     password = getpass("Admin password: ").strip()
 
-    if not email or not phone or len(password) < 6:
-        print("Email, phone, and a password of at least 6 characters are required.")
+    if (
+        not email
+        or not phone
+        or len(password) < 8
+        or not any(c.isalpha() for c in password)
+        or not any(c.isdigit() for c in password)
+    ):
+        print("Email, phone, and a password of 8+ characters with a letter and a number are required.")
         return
 
     db = SessionLocal()

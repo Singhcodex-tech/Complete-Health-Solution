@@ -3,6 +3,8 @@ from datetime import date, datetime, time
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models.order import OrderStatus, OTPPurpose
+from app.models.payment import PaymentMethod
+from app.schemas.payment import PaymentBrief
 
 
 class BranchItem(BaseModel):
@@ -17,6 +19,8 @@ class OrderCreate(BaseModel):
     pickup_date: date
     pickup_time: time
     notes: str | None = None
+    # How the patient will pay. Defaults to cash on delivery for older clients.
+    payment_method: PaymentMethod = PaymentMethod.COD
 
     @model_validator(mode="after")
     def _need_items(self):
@@ -66,6 +70,7 @@ class OrderOut(BaseModel):
     completed_at: datetime | None
     items: list[OrderItemOut] = []
     lab_dropoffs: list[OrderLabDropoffOut] = []
+    payment: PaymentBrief | None = None
 
 
 class OTPRequestPayload(BaseModel):

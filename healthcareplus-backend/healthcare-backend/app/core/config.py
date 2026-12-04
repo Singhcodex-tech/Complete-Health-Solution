@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     PRICE_UPLOAD_MAX_MB: int = 10
     # Reverse geocoding (GPS -> pin code). Nominatim policy wants a real contact in the UA.
     GEOCODER_URL: str = "https://nominatim.openstreetmap.org/reverse"
-    GEOCODER_USER_AGENT: str = "HealthCarePlus/1.0 (contact: admin@healthcareplus.example)"
+    GEOCODER_USER_AGENT: str = "Jeevan/1.0 (contact: admin@jeevan.example)"
     PRICE_UPLOAD_MAX_ERRORS_RETURNED: int = 5000
     PRICE_UPLOAD_DIR: str = "./data/price_uploads"  # temp files + undo logs
     PRICE_UPLOAD_KEEP_HOURS: int = 24  # unconfirmed preview files are deleted after this
@@ -42,6 +42,21 @@ class Settings(BaseSettings):
     GOOGLE_MAPS_API_KEY: str = ""
     NEARBY_RADIUS_KM: float = 25.0  # "near me" radius once pin-code coordinates are known
     RATE_LIMIT_ENABLED: bool = True
+
+    # Payments. "mock" = built-in test gateway (no real money moves). To go live,
+    # add a Razorpay provider in app/services/payments/ and set PAYMENT_PROVIDER=razorpay.
+    PAYMENT_PROVIDER: str = "mock"
+    PAYMENT_MOCK_SECRET: str = "jeevan-mock-gateway-secret"
+    PAYMENT_CURRENCY: str = "INR"
+
+    # Login protection
+    LOGIN_MAX_FAILURES: int = 5  # wrong passwords per email before a temporary lock
+    LOGIN_LOCK_MINUTES: int = 15
+    # Admins must confirm an SMS code after the password (same flow riders use).
+    # Needs Twilio configured; set to false only as a break-glass if SMS is down.
+    ADMIN_2FA_REQUIRED: bool = True
+    # When true, patients must verify their phone (OTP) before creating a booking/order.
+    REQUIRE_PHONE_VERIFIED_FOR_BOOKING: bool = False
 
     # File uploads (Cloudinary-compatible — plug real keys in later)
     CLOUDINARY_CLOUD_NAME: str = ""

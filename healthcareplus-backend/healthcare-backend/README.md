@@ -109,3 +109,22 @@ DATABASE_URL=postgresql+psycopg2://user:password@localhost:5432/healthcareplus
 No code changes needed — SQLAlchemy handles both dialects transparently.
 For production, replace the `create_all()` startup call with proper Alembic
 migrations before your schema stabilizes.
+
+## Account security
+
+- **Rate limits:** login 10/min per IP, register 5/10 min, forgot/reset password, phone OTP and order OTP are all capped. A wrong password 5 times locks that email for 15 minutes (`LOGIN_MAX_FAILURES`, `LOGIN_LOCK_MINUTES`). Counters are in memory per process; use Redis if you run several workers. Behind Render/nginx start uvicorn with `--proxy-headers --forwarded-allow-ips=*` (the Dockerfile does) or every visitor shares one bucket.
+- **Admin 2FA:** admin login sends an SMS code after the password (`ADMIN_2FA_REQUIRED=true`). Needs Twilio. If SMS is down, set it to `false`, log in, set it back.
+- **Password reset:** `POST /auth/forgot-password` then `POST /auth/reset-password`. Code goes to the phone on the account. A reset logs out every older session.
+- **Phone verification:** `POST /auth/phone/send-otp`, `POST /auth/phone/verify`. Set `REQUIRE_PHONE_VERIFIED_FOR_BOOKING=true` to block bookings/orders until verified.
+- **Passwords:** 8+ characters with a letter and a number (new passwords only).
+
+## Payments
+
+- Every lab order, and every service booking that has a fixed starting price (see `app/services/service_pricing.py`), gets one `payments` row (created in the same transaction as the order) plus an append-only `payment_events` history. Amounts are stored in paise.
+- **COD:** payment stays `pending` until the assigned rider (or an admin) marks the cash as collected.
+- **Online:** `start` -> gateway checkout -> `verify` (signature checked on the server). Failed or closed checkouts become `failed` and can be retried or switched to COD.
+- **Gateway:** `PAYMENT_PROVIDER=mock` is a built-in test gateway (no real money). To launch with Razorpay, add `app/services/payments/razorpay.py` implementing `PaymentProvider` (see `base.py`), register it in `get_provider()`, and open Razorpay's checkout in `PaymentCheckout.tsx`.
+- **Admin:** `GET /payments/admin/list`, `/summary`, `/export.csv`, `/{id}`; `POST /payments/{id}/refund`. Frontend page: `/admin/payments`.
+- Tables are created automatically on startup. Orders placed before this feature have no payment record.
+- **Booking amounts** are the website's starting prices, chosen by the server. Quote-only and free services take no payment. An admin can set the final amount of an unpaid payment (`POST /payments/{id}/adjust-amount`).
+- Databases created by the first payments release are upgraded automatically on startup.
