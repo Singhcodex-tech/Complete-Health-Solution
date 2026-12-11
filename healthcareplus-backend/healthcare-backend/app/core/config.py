@@ -1,4 +1,26 @@
+from urllib.parse import quote, unquote
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _encode_password(url: str) -> str:
+    """Make a pasted URL safe even if the password has raw special characters
+    (@ # / : ?). The LAST '@' is treated as the one before the host."""
+    scheme, sep, rest = url.partition("://")
+    at = rest.rfind("@")
+    if not sep or at == -1:
+        return url
+    userinfo, hostpart = rest[:at], rest[at + 1:]
+    user, colon, pw = userinfo.partition(":")
+    if not colon:
+        return url
+    if pw.startswith("[") and pw.endswith("]"):
+        raise ValueError(
+            "DATABASE_URL password is wrapped in [ ] square brackets. "
+            "Remove the brackets: they are only a placeholder marker in Supabase's template."
+        )
+    return f"{scheme}://{user}:{quote(unquote(pw), safe='')}@{hostpart}"
 
 
 class Settings(BaseSettings):
@@ -9,10 +31,38 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     API_V1_PREFIX: str = "/api/v1"
 
-    # Database — defaults to local SQLite file so the app runs with zero setup.
-    # Override with a Postgres URL in production, e.g.:
-    # postgresql+psycopg2://user:password@host:5432/dbname
+    # Database — Supabase (Postgres). Paste the "Session pooler" connection string
+    # from Supabase -> Connect. "postgresql://" is rewritten to the psycopg v3
+    # driver automatically. For quick local-only tests you can still use
+    # sqlite:///./healthcareplus.db (the automated tests do).
     DATABASE_URL: str = "sqlite:///./healthcareplus.db"
+    DB_POOL_SIZE: int = 5  # Supabase pooler has a client cap; keep this modest
+    DB_MAX_OVERFLOW: int = 5
+    DB_POOL_RECYCLE_SECONDS: int = 300  # poolers drop idle connections
+    # Postgres only: on every start, turn on Row Level Security for all tables and
+    # remove anon/authenticated access, so Supabase's public API cannot read them.
+    # The backend is unaffected (it connects as the postgres role, which bypasses RLS).
+    SUPABASE_LOCK_PUBLIC_API: bool = True
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _normalize_database_url(cls, v: str) -> str:
+        v = v.strip()
+        if "[YOUR-DATABASE-PASSWORD]" in v or "[YOUR-PASSWORD]" in v:
+            raise ValueError(
+                "DATABASE_URL still contains the [YOUR-DATABASE-PASSWORD] placeholder. "
+                "Replace it with your real Supabase database password "
+                "(URL-encode special characters, e.g. @ -> %40)."
+            )
+        for prefix in ("postgresql://", "postgres://"):
+            if v.startswith(prefix):
+                v = "postgresql+psycopg://" + v[len(prefix):]
+                break
+        if v.startswith("postgresql+psycopg"):
+            v = _encode_password(v)
+        if v.startswith("postgresql+psycopg2://"):
+            v = "postgresql+psycopg://" + v[len("postgresql+psycopg2://"):]
+        return v
 
     # Auth
     JWT_SECRET_KEY: str = "change-this-secret-in-production"

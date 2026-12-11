@@ -2,10 +2,9 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-# System deps needed to build psycopg2-binary / cryptography wheels on some platforms
+# psycopg[binary] and cryptography ship wheels; build tools only as a fallback.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
-    libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .

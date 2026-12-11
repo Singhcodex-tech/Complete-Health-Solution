@@ -113,15 +113,25 @@ export default function Home() {
             transition={{ duration: 0.6, delay: 0.15 }}
             className="relative mx-auto hidden w-full max-w-[600px] lg:block"
           >
-            <Image
-              src="/hero-nurse.webp"
-              alt="Jeevan: your complete health solution at home. Medicine delivery, sample collection, home nurse care, doctor consultation, lab tests and reports, and ambulance support."
-              width={1400}
-              height={1136}
-              priority
-              sizes="(min-width: 1024px) 600px, 0px"
-              className="h-auto w-full drop-shadow-xl"
-            />
+            <a
+              href="#services"
+              aria-label="See all our services"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById("services")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className="block cursor-pointer rounded-[28px] transition-transform duration-300 hover:scale-[1.015] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+            >
+              <Image
+                src="/hero-nurse.webp"
+                alt="Jeevan: your complete health solution at home. Medicine delivery, sample collection, home nurse care, doctor consultation, lab tests and reports, and ambulance support. Click to see all services."
+                width={1400}
+                height={1136}
+                priority
+                sizes="(min-width: 1024px) 600px, 0px"
+                className="h-auto w-full drop-shadow-xl"
+              />
+            </a>
           </motion.div>
         </div>
 
@@ -129,7 +139,7 @@ export default function Home() {
       </section>
 
       {/* SERVICES */}
-      <section className="mx-auto max-w-7xl px-5 py-8 sm:py-14 md:px-8 md:py-20">
+      <section id="services" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-8 sm:py-14 md:px-8 md:py-20">
         <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-end">
           <SectionHeading
             eyebrow="What we offer"

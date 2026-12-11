@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Logo from "@/components/Logo";
 import { AtSign, Globe, Mail, MapPin, MessageCircle, PhoneCall, Share2 } from "lucide-react";
 
 const columns = [
@@ -36,11 +37,9 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-5 py-14 md:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
-            <div className="flex items-center">
-              <span className="font-display text-3xl font-bold leading-none tracking-tight text-primary">
-                Jeevan
-              </span>
-            </div>
+            <Link href="/" aria-label="Jeevan home" className="inline-flex">
+              <Logo size="lg" />
+            </Link>
             <p className="mt-4 max-w-xs text-[14.5px] leading-relaxed text-ink-soft">
               Premium, on-demand healthcare — doctors, nurses, diagnostics and
               emergency response, brought to your doorstep.

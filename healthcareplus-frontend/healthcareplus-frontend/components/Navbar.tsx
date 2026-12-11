@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X, PhoneCall, User, LogOut, LayoutDashboard, ChevronDown, Stethoscope, FlaskConical, ClipboardList, Search, IndianRupee } from "lucide-react";
+import { Menu, X, PhoneCall, LogIn, LogOut, LayoutDashboard, ChevronDown, Stethoscope, FlaskConical, ClipboardList, Search, IndianRupee, ShoppingBag, PackageCheck, type LucideIcon } from "lucide-react";
 import HeaderSearch from "@/components/HeaderSearch";
+import Logo from "@/components/Logo";
 import { useAuth } from "@/contexts/AuthContext";
 
 const links = [
@@ -24,11 +26,40 @@ const adminLinks = [
   { href: "/admin/payments", label: "Payments", icon: IndianRupee },
 ];
 
+/** Round icon button used in the header. The label shows as a tooltip and is read by screen readers. */
+const iconBtn =
+  "group relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-colors";
+function Tooltip({ label }: { label: string }) {
+  return (
+    <span className="pointer-events-none absolute left-1/2 top-[calc(100%+8px)] z-50 -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2.5 py-1 text-[11.5px] font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
+      {label}
+    </span>
+  );
+}
+function NavIconLink({ href, label, icon: Icon, active }: { href: string; label: string; icon: LucideIcon; active?: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
+      className={`${iconBtn} ${
+        active
+          ? "border-primary bg-primary text-white shadow-sm shadow-primary/30"
+          : "border-primary/30 bg-primary-soft text-primary hover:border-primary hover:bg-primary hover:text-white"
+      }`}
+    >
+      <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
+      <Tooltip label={label} />
+    </Link>
+  );
+}
+
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const pathname = usePathname();
   const { user, logout, loading } = useAuth();
 
   useEffect(() => {
@@ -55,9 +86,7 @@ export default function Navbar() {
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 md:px-8">
         <Link href="/" aria-label="Jeevan home" className="flex shrink-0 items-center mr-6 lg:mr-10">
-          <span className="font-display text-[28px] font-bold leading-none tracking-tight text-primary sm:text-[32px]">
-            Jeevan
-          </span>
+          <Logo priority />
         </Link>
 
         <nav className="hidden items-center gap-5 xl:flex">
@@ -80,7 +109,7 @@ export default function Navbar() {
             }}
             aria-label="Search"
             aria-expanded={searchOpen}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border text-ink-soft transition-colors hover:border-primary hover:text-primary ${
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-ink-soft transition-colors hover:border-primary hover:text-primary ${
               searchOpen ? "border-primary bg-primary-soft text-primary" : "border-line"
             }`}
           >
@@ -135,20 +164,20 @@ export default function Navbar() {
                 </div>
               )}
               {user.role === "rider" && (
-                <Link
+                <NavIconLink
                   href="/rider/dashboard"
-                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary-soft px-3.5 py-2 text-[13.5px] font-semibold text-primary hover:bg-primary/10"
-                >
-                  <LayoutDashboard className="h-4 w-4 shrink-0" /> My Orders
-                </Link>
+                  label="My Orders"
+                  icon={PackageCheck}
+                  active={pathname.startsWith("/rider/dashboard")}
+                />
               )}
               {user.role === "patient" && (
-                <Link
+                <NavIconLink
                   href="/my-orders"
-                  className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary-soft px-3.5 py-2 text-[13.5px] font-semibold text-primary hover:bg-primary/10"
-                >
-                  <ClipboardList className="h-4 w-4 shrink-0" /> My Orders
-                </Link>
+                  label="My Orders"
+                  icon={ShoppingBag}
+                  active={pathname.startsWith("/my-orders")}
+                />
               )}
               <div className="flex shrink-0 items-center gap-2 rounded-full border border-line py-1.5 pl-1.5 pr-3.5">
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[12px] font-semibold text-primary">
@@ -161,28 +190,22 @@ export default function Navbar() {
               <button
                 onClick={logout}
                 aria-label="Log out"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line text-ink-soft hover:border-emergency hover:text-emergency"
+                className={`${iconBtn} border-line text-ink-soft hover:border-emergency hover:bg-emergency-soft hover:text-emergency`}
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-[18px] w-[18px]" strokeWidth={2} />
+                <Tooltip label="Log out" />
               </button>
             </div>
           ) : (
             !loading && (
               <Link
                 href="/login"
-                className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[14.5px] font-medium text-ink-soft hover:text-primary"
+                className="flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-5 text-[14.5px] font-semibold text-white shadow-sm shadow-primary/30 transition-transform hover:scale-[1.03] hover:bg-primary-dark"
               >
-                <User className="h-4 w-4" /> Log In
+                <LogIn className="h-[18px] w-[18px]" strokeWidth={2} /> Log In
               </Link>
             )
           )}
-
-          <Link
-            href="/booking"
-            className="shrink-0 whitespace-nowrap rounded-full bg-primary px-5 py-2.5 text-[14.5px] font-semibold text-white shadow-sm shadow-primary/30 transition-transform hover:scale-[1.03] hover:bg-primary-dark"
-          >
-            Book a Visit
-          </Link>
         </div>
 
         <div className="flex items-center gap-2 xl:hidden">
@@ -264,7 +287,7 @@ export default function Navbar() {
                   onClick={() => setOpen(false)}
                   className="mt-2 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary-soft px-3 py-2.5 text-[15px] font-semibold text-primary"
                 >
-                  <ClipboardList className="h-4 w-4" /> My Orders
+                  <ShoppingBag className="h-4 w-4" /> My Orders
                 </Link>
               )}
               {!loading && user ? (
@@ -291,9 +314,9 @@ export default function Navbar() {
                 <Link
                   href="/login"
                   onClick={() => setOpen(false)}
-                  className="mt-2 rounded-lg px-3 py-2.5 text-[15px] font-medium text-ink-soft hover:bg-primary-soft hover:text-primary"
+                  className="mt-2 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary-soft px-3 py-2.5 text-[15px] font-semibold text-primary"
                 >
-                  Log In / Sign Up
+                  <LogIn className="h-4 w-4" /> Log In / Sign Up
                 </Link>
               )}
               <Link

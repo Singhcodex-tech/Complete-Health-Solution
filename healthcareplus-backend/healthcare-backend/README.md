@@ -8,38 +8,49 @@ insurance modules will be added on top of this in later steps.
 ## Tech Stack
 
 - **FastAPI** + **Uvicorn**
-- **SQLAlchemy 2.0** (ORM) — SQLite for local dev, PostgreSQL for production
+- **SQLAlchemy 2.0** (ORM) — Supabase (PostgreSQL)
 - **JWT auth** (python-jose) + **bcrypt** password hashing (passlib)
 - **Pydantic v2** for request/response validation
-- **Docker** + **docker-compose** (API + Postgres)
+- **Docker** + **docker-compose** (API)
 
-## Local Setup (SQLite, zero config)
+## Database: Supabase (Postgres)
+
+The API stores everything in Supabase. FastAPI + SQLAlchemy connect straight to
+Supabase's Postgres; auth stays the app's own JWT login.
+
+1. Supabase dashboard -> **Connect** -> copy the **Session pooler** string (port 5432).
+2. `cp .env.example .env` and set `DATABASE_URL` with your real password
+   (URL-encode special characters: `@` -> `%40`, `#` -> `%23`, `/` -> `%2F`).
+3. Install and run:
 
 ```bash
 python3 -m venv venv
-# Windows:  venv\Scripts\activate
-# Mac/Linux: source venv/bin/activate
+# Windows:  venv\Scripts\activate     Mac/Linux: source venv/bin/activate
 pip install -r requirements.txt
-
-cp .env.example .env   # defaults already work out of the box
-
 uvicorn app.main:app --reload
 ```
 
-API docs (Swagger UI): **http://localhost:8000/docs**
-Alternative docs (ReDoc): **http://localhost:8000/redoc**
+On first start the tables are created in Supabase, lab partners are seeded, and
+Row Level Security is switched on so the public Supabase API can't read your data.
 
-A local `healthcareplus.db` SQLite file is created automatically on first
-run — no database setup needed for development.
-
-## Docker (API + PostgreSQL)
+### Copy existing local data (once)
 
 ```bash
-docker-compose up --build
+python -m scripts.migrate_sqlite_to_supabase            # reads ./healthcareplus.db
 ```
 
-This runs Postgres in one container and the API in another, wired together
-automatically. The API will be at **http://localhost:8000**.
+Refuses to run if Supabase already has data; add `--wipe` to replace it.
+
+### Notes
+- Use the **Session pooler** (5432) for this server. The Transaction pooler (6543) also works; it is detected automatically.
+- Never expose the database password or `service_role` key to any frontend.
+- Automated tests use an in-memory SQLite database, so `pytest` needs no Supabase.
+
+## Docker
+
+```bash
+docker-compose up --build   # API only; database is Supabase, config from .env
+```
 
 ## Authentication Flow
 

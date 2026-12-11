@@ -11,22 +11,27 @@ const OPTIONS: { id: PaymentMethod; title: string; hint: string; icon: typeof Ba
 export default function PaymentMethodPicker({
   value,
   onChange,
+  compact = false,
 }: {
   value: PaymentMethod;
   onChange: (m: PaymentMethod) => void;
+  /** Tighter cards for forms that should fit on one screen. */
+  compact?: boolean;
 }) {
   return (
     <fieldset>
-      <legend className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
+      <legend className={`flex items-center gap-1.5 text-[13px] font-semibold text-ink ${compact ? "sr-only" : ""}`}>
         <Banknote className="h-3.5 w-3.5" /> Payment method
       </legend>
-      <div className="mt-2 grid gap-3 sm:grid-cols-2">
+      <div className={`${compact ? "" : "mt-2"} grid gap-3 sm:grid-cols-2`}>
         {OPTIONS.map((o) => {
           const active = value === o.id;
           return (
             <label
               key={o.id}
-              className={`relative flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+              className={`relative flex cursor-pointer items-start gap-3 rounded-xl border transition-colors ${
+                compact ? "px-3.5 py-2.5" : "p-4"
+              } ${
                 active ? "border-primary bg-primary-soft/60" : "border-line bg-paper-raised hover:border-primary/40"
               }`}
             >

@@ -89,3 +89,34 @@ def backfill_test_categories(engine: Engine) -> int:
                 ],
             )
     return len(rows)
+
+
+def ensure_supabase_lock_down(engine: Engine) -> None:
+    """Supabase exposes every table in `public` through its auto-generated REST API.
+    This backend is the only intended client, so switch on Row Level Security
+    (no policies = deny) and strip anon/authenticated privileges. The backend
+    connects as the `postgres` role, which bypasses RLS, so nothing changes for it.
+    Idempotent; also covers tables added in future releases. No-op off Supabase."""
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as conn:
+        has_roles = conn.execute(
+            text("SELECT count(*) FROM pg_roles WHERE rolname IN ('anon', 'authenticated')")
+        ).scalar()
+        if not has_roles:
+            return  # plain Postgres, not Supabase
+        conn.execute(
+            text(
+                """
+                DO $$
+                DECLARE t record;
+                BEGIN
+                  FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+                    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t.tablename);
+                  END LOOP;
+                  REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+                  REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+                END $$;
+                """
+            )
+        )

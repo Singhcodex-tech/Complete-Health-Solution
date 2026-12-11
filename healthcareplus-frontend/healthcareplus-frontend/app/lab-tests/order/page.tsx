@@ -47,6 +47,11 @@ export default function OrderLabTestPage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("online");
   const [confirmedPayment, setConfirmedPayment] = useState<PaymentBrief | null>(null);
 
+  // Show the confirmation (and payment status) from the top instead of staying scrolled down.
+  useEffect(() => {
+    if (confirmedOrder) window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [confirmedOrder]);
+
   useEffect(() => {
     let cancelled = false;
     if (!token) return;

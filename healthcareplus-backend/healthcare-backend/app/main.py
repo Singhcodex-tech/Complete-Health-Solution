@@ -23,6 +23,7 @@ from app.db_migrate import (
     ensure_columns,
     ensure_enum_values,
     ensure_payment_booking_support,
+    ensure_supabase_lock_down,
 )
 from app.seed import seed_lab_companies
 from app.services.price_upload.jobs import mark_interrupted_jobs
@@ -55,8 +56,8 @@ app.add_middleware(
 
 @app.on_event("startup")
 def on_startup() -> None:
-    # Creates tables if they don't exist yet. Fine for dev/SQLite; swap for
-    # Alembic migrations before running this against production Postgres.
+    # Creates tables if they don't exist yet. Fine to start with on Supabase; move to
+    # Alembic migrations once the schema changes often.
     Base.metadata.create_all(bind=engine)
     if settings.ENVIRONMENT == "production" and settings.PAYMENT_PROVIDER == "mock":
         logging.getLogger("jeevan.payments").warning(
@@ -66,6 +67,8 @@ def on_startup() -> None:
     ensure_enum_values(engine)
     ensure_payment_booking_support(engine)
     backfill_test_categories(engine)
+    if settings.SUPABASE_LOCK_PUBLIC_API:
+        ensure_supabase_lock_down(engine)
     mark_interrupted_jobs()
 
     db = SessionLocal()

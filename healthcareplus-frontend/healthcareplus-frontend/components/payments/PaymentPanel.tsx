@@ -27,6 +27,11 @@ export default function PaymentPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const autoStarted = useRef(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // When the checkout window closes the page may be scrolled elsewhere; bring the result into view.
+  const showResult = () =>
+    setTimeout(() => panelRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -60,7 +65,7 @@ export default function PaymentPanel({
   const link = "text-[13px] font-medium text-primary hover:underline disabled:opacity-60";
 
   return (
-    <div className="rounded-xl border border-line bg-paper-raised p-4 text-left">
+    <div ref={panelRef} className="scroll-mt-24 rounded-xl border border-line bg-paper-raised p-4 text-left">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Receipt className="h-4 w-4 text-ink-soft" />
@@ -126,10 +131,12 @@ export default function PaymentPanel({
           onPaid={(p) => {
             setSession(null);
             onUpdated(p);
+            showResult();
           }}
           onDismiss={(p) => {
             setSession(null);
             if (p) onUpdated(p);
+            showResult();
           }}
         />
       )}

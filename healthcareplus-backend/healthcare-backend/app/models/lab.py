@@ -32,7 +32,7 @@ class LabTest(Base):
     company_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("lab_companies.id", ondelete="CASCADE"), nullable=False
     )
-    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    name: Mapped[str] = mapped_column(String(500), nullable=False)
     category: Mapped[str] = mapped_column(String(80), nullable=False)
     price: Mapped[float] = mapped_column(Float, nullable=False)
     turnaround: Mapped[str] = mapped_column(String(40), default="24 hrs")

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth, ApiError, OtpRequiredError } from "@/contexts/AuthContext";
 import VitalsDivider from "@/components/VitalsDivider";
+import Logo from "@/components/Logo";
 import type { UserRole } from "@/lib/api";
 
 function LoginForm() {
@@ -73,9 +74,9 @@ function LoginForm() {
         <div className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-accent/10 blur-3xl" />
 
         <div className="relative">
-          <span className="font-display text-4xl font-bold leading-none tracking-tight text-white">
-            Jeevan
-          </span>
+          <Link href="/" aria-label="Jeevan home" className="inline-flex">
+            <Logo size="xl" tone="light" />
+          </Link>
           <h1 className="mt-16 max-w-md font-display text-4xl font-semibold leading-tight text-white">
             Care that comes to you, whenever you need it.
           </h1>
