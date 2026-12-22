@@ -21,3 +21,21 @@ def test_placeholder_password_is_rejected():
 
 def test_sqlite_url_untouched():
     assert Settings(DATABASE_URL="sqlite:///./x.db").DATABASE_URL == "sqlite:///./x.db"
+
+
+def test_raw_special_chars_in_password_are_encoded():
+    s = Settings(DATABASE_URL="postgresql://postgres.abc:1212Cupabase@@aws-1.pooler.supabase.com:5432/postgres")
+    assert "1212Cupabase%40@aws-1.pooler.supabase.com" in s.DATABASE_URL
+    from sqlalchemy.engine import make_url
+    assert make_url(s.DATABASE_URL).password == "1212Cupabase@"
+
+
+def test_already_encoded_password_not_double_encoded():
+    s = Settings(DATABASE_URL="postgresql://u:1212Cupabase%40@h.supabase.com:5432/postgres")
+    from sqlalchemy.engine import make_url
+    assert make_url(s.DATABASE_URL).password == "1212Cupabase@"
+
+
+def test_square_brackets_around_password_rejected():
+    with pytest.raises(ValidationError):
+        Settings(DATABASE_URL="postgresql://u:[1212Cupabase@]@h.supabase.com:5432/postgres")

@@ -406,13 +406,13 @@ export const doctors: Doctor[] = [
 export const testimonials = [
   { name: "Sunita Reddy", role: "Daughter of a patient, Hyderabad", quote: "The home nurse arrived within two hours of booking and stayed with my father through his entire recovery. It felt like having a hospital ward at home.", rating: 5 },
   { name: "Manoj Chatterjee", role: "Patient, Kolkata", quote: "Booked a portable X-ray at 11pm and a technician showed up in under an hour. Reports were in my inbox before morning.", rating: 5 },
-  { name: "Farah Sheikh", role: "Caregiver, Mumbai", quote: "Coordinating ICU equipment and a critical-care nurse used to take days. Jeevan set it up for my mother in an afternoon.", rating: 4.5 },
+  { name: "Farah Sheikh", role: "Caregiver, Mumbai", quote: "Coordinating ICU equipment and a critical-care nurse used to take days. Genki Services set it up for my mother in an afternoon.", rating: 4.5 },
   { name: "Dev Malhotra", role: "Patient, Delhi", quote: "The online consultation felt as thorough as an in-clinic visit, and the prescription was couriered with medicines the same evening.", rating: 5 },
 ];
 
 export const faqs = [
   { q: "How quickly can a nurse or doctor reach my home?", a: "In most metro areas, our teams reach you within 60–90 minutes for standard bookings and under 30 minutes for emergencies, depending on your location and staff availability." },
-  { q: "Are your nurses and doctors verified?", a: "Every doctor, nurse and attendant on Jeevan is background-verified, licensed and trained, with credentials reviewed before onboarding." },
+  { q: "Are your nurses and doctors verified?", a: "Every doctor, nurse and attendant on Genki Services is background-verified, licensed and trained, with credentials reviewed before onboarding." },
   { q: "Can I get cashless insurance for home care services?", a: "Yes. Our insurance desk works with major insurers to guide you through cashless claims and documentation for eligible services." },
   { q: "What areas do you currently service?", a: "We currently operate across major metro and tier-2 cities, with ambulance and emergency dispatch covering an even wider radius." },
   { q: "Can I reschedule or cancel a booking?", a: "Absolutely — bookings can be rescheduled or cancelled from your dashboard up to 2 hours before the scheduled time at no charge." },

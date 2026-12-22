@@ -130,11 +130,13 @@ def login(
         )
 
     # Riders (and admins, unless switched off) get a second factor: the password
-    # alone issues no token — an OTP is texted to their phone and must be
+    # alone issues no token — an OTP is emailed to them and must be
     # verified via /auth/verify-login-otp.
     purpose = _login_otp_purpose(user)
     if purpose is not None:
-        create_and_send_otp(db, purpose=purpose, to_phone=user.phone, user_id=user.id)
+        create_and_send_otp(
+            db, purpose=purpose, to_email=user.email, to_phone=user.phone, user_id=user.id
+        )
         return LoginOTPPendingResponse(user_id=user.id, role=user.role)
 
     token = create_access_token(subject=user.id, role=user.role.value)
@@ -169,7 +171,7 @@ def verify_login_otp(
 
 
 # ── Forgot / reset password (code is texted to the phone on the account) ─────
-_GENERIC_FORGOT = "If an account exists for that email, a code was sent to its registered phone."
+_GENERIC_FORGOT = "If an account exists for that email, a code was sent to it."
 
 
 @router.post(
@@ -189,7 +191,11 @@ def forgot_password(
     user = db.query(User).filter(User.email == payload.email).first()
     if user is not None and user.is_active:
         create_and_send_otp(
-            db, purpose=OTPPurpose.PASSWORD_RESET, to_phone=user.phone, user_id=user.id
+            db,
+            purpose=OTPPurpose.PASSWORD_RESET,
+            to_email=user.email,
+            to_phone=user.phone,
+            user_id=user.id,
         )
     return MessageResponse(message=_GENERIC_FORGOT)
 
@@ -234,9 +240,13 @@ def send_phone_otp(
     hit("phone-otp-ip", client_ip(request), 10, 600)
     hit("phone-otp-user", current_user.id, 3, 3600, "Too many codes requested. Try again later.")
     create_and_send_otp(
-        db, purpose=OTPPurpose.PHONE_VERIFY, to_phone=current_user.phone, user_id=current_user.id
+        db,
+        purpose=OTPPurpose.PHONE_VERIFY,
+        to_email=current_user.email,
+        to_phone=current_user.phone,
+        user_id=current_user.id,
     )
-    return MessageResponse(message="Code sent to your phone.")
+    return MessageResponse(message="Code sent to your email.")
 
 
 @router.post("/phone/verify", response_model=UserOut)

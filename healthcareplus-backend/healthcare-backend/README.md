@@ -1,6 +1,6 @@
-# Jeevan API — Backend Skeleton (Step 1)
+# Genki Services API — Backend Skeleton (Step 1)
 
-FastAPI backend for the Jeevan platform. This is the **first module**
+FastAPI backend for the Genki Services platform. This is the **first module**
 of the full build: auth, users, patients, doctors, and a universal booking
 system. Ambulance, medicine delivery, lab tests, nursing, home care and
 insurance modules will be added on top of this in later steps.
@@ -51,6 +51,29 @@ Refuses to run if Supabase already has data; add `--wipe` to replace it.
 ```bash
 docker-compose up --build   # API only; database is Supabase, config from .env
 ```
+
+## Email OTP (Brevo)
+
+Login (admin/rider), password-reset, account-verification and pickup/drop-off codes are
+emailed to the address on the account.
+
+1. Brevo -> **SMTP & API -> API keys** -> generate a key (starts with `xkeysib-`).
+2. Brevo -> **Senders, domains & dedicated IPs -> Senders** -> add and verify the address you send from.
+3. Set `BREVO_API_KEY`, `MAIL_FROM_EMAIL`, `MAIL_FROM_NAME` in `.env` **and in Render -> Environment**.
+
+Render's free plan blocks SMTP ports (25/465/587), so the app uses Brevo's HTTPS API.
+In production the code is never written to the logs. In development, with no key set,
+it is printed to the terminal. Free plan: 300 emails/day.
+
+## Rider app
+
+- **Navigate** buttons open Google Maps directions to the patient and to each lab (no API key needed).
+- **Call** buttons for the patient and the lab. The patient's name and phone are shown only to the rider assigned to that order.
+- **Lab drop-off address and phone:** admin -> Labs -> open a lab -> "Rider drop-off details".
+- **Report a problem:** before pickup, the order returns to the admin queue and the admin is emailed;
+  after pickup, the order stays with the rider and the admin is alerted. Admin sees the reason on the order row.
+- The rider list refreshes itself every 30 seconds.
+- Rider assignment, order confirmation and payment receipts are sent by email (SMS too if `OTP_CHANNEL=both`).
 
 ## Authentication Flow
 

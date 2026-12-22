@@ -1,3 +1,4 @@
+from typing import Literal
 from datetime import date, datetime, time
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -50,6 +51,8 @@ class OrderLabDropoffOut(BaseModel):
     lab_company_id: str
     lab_company_name: str
     verified_at: datetime | None
+    lab_address: str = ""
+    lab_contact_phone: str = ""
 
 
 class OrderOut(BaseModel):
@@ -68,9 +71,20 @@ class OrderOut(BaseModel):
     picked_up_at: datetime | None
     at_lab_at: datetime | None
     completed_at: datetime | None
+    patient_name: str | None = None
+    patient_phone: str | None = None
+    rider_issue: str | None = None
+    rider_issue_at: datetime | None = None
     items: list[OrderItemOut] = []
     lab_dropoffs: list[OrderLabDropoffOut] = []
     payment: PaymentBrief | None = None
+
+
+class RiderIssuePayload(BaseModel):
+    reason: Literal[
+        "patient_unavailable", "wrong_address", "patient_cancelled", "lab_closed", "other"
+    ]
+    note: str | None = Field(default=None, max_length=300)
 
 
 class OTPRequestPayload(BaseModel):

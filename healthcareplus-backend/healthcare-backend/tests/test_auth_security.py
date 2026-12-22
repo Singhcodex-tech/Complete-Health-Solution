@@ -18,9 +18,12 @@ class _Sent(list):
 
 @pytest.fixture()
 def sms(monkeypatch):
-    """Capture texted OTPs instead of sending them."""
+    """Capture emailed OTPs instead of sending them."""
     sent = _Sent()
-    monkeypatch.setattr("app.services.otp.send_sms", lambda to, msg: sent.append((to, msg)) or True)
+    monkeypatch.setattr(
+        "app.services.otp.send_otp_email",
+        lambda to, label, code, minutes: sent.append((to, f"{label}: {code}")) or True,
+    )
     return sent
 
 
@@ -88,7 +91,7 @@ def test_admin_login_needs_otp(client, db, sms):
     assert r.status_code == 200
     body = r.json()
     assert body["otp_required"] is True and body["role"] == "admin" and "access_token" not in body
-    assert sms and sms[-1][0] == admin.phone
+    assert sms and sms[-1][0] == admin.email
 
     bad = client.post("/api/v1/auth/verify-login-otp", json={"user_id": admin.id, "code": "000000"})
     assert bad.status_code == 400
@@ -123,7 +126,7 @@ def test_forgot_password_does_not_reveal_accounts(client, db, sms):
     unknown = client.post("/api/v1/auth/forgot-password", json={"email": "nobody@x.com"})
     assert known.status_code == unknown.status_code == 200
     assert known.json() == unknown.json()
-    assert len(sms) == 1  # only the real account got a text
+    assert len(sms) == 1  # only the real account got an email
 
 
 def test_reset_password_flow_and_old_sessions_die(client, db, sms):

@@ -14,9 +14,9 @@ API = "/api/v1"
 
 @pytest.fixture(autouse=True)
 def _no_sms(monkeypatch):
-    monkeypatch.setattr("app.routes.orders.send_sms", lambda *a, **k: None)
-    monkeypatch.setattr("app.routes.payments.send_sms", lambda *a, **k: None)
-    monkeypatch.setattr("app.routes.bookings.send_booking_confirmation_sms", lambda *a, **k: None)
+    monkeypatch.setattr("app.routes.orders.notify_user", lambda *a, **k: None)
+    monkeypatch.setattr("app.routes.payments.notify_user", lambda *a, **k: None)
+    monkeypatch.setattr("app.routes.bookings.notify_user", lambda *a, **k: None)
 
 
 def mk_user(db, role, email, phone, name="Test User"):

@@ -9,7 +9,7 @@ export default function AdminLoginPage() {
     <Suspense fallback={null}>
       <OtpLoginForm
         title="Admin Sign In"
-        subtitle="Two-step sign-in: password, then a code sent to your phone."
+        subtitle="Two-step sign-in: password, then a code sent to your email."
         icon={ShieldCheck}
         emailPlaceholder="Admin email"
         redirectTo="/admin/labs"

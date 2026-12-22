@@ -51,3 +51,23 @@ class Booking(Base):
     payment: Mapped["Payment | None"] = relationship(  # noqa: F821
         "Payment", back_populates="booking", uselist=False, lazy="joined"
     )
+
+    @property
+    def patient_name(self) -> str | None:
+        user = self.patient.user if self.patient is not None else None
+        return user.full_name if user is not None else None
+
+    @property
+    def patient_phone(self) -> str | None:
+        user = self.patient.user if self.patient is not None else None
+        return user.phone if user is not None else None
+
+    @property
+    def patient_email(self) -> str | None:
+        user = self.patient.user if self.patient is not None else None
+        return user.email if user is not None else None
+
+    @property
+    def doctor_name(self) -> str | None:
+        user = self.doctor.user if self.doctor is not None else None
+        return user.full_name if user is not None else None

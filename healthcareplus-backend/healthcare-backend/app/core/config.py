@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     # App
-    APP_NAME: str = "Jeevan API"
+    APP_NAME: str = "Genki Services API"
     ENVIRONMENT: str = "development"
     API_V1_PREFIX: str = "/api/v1"
 
@@ -83,7 +83,7 @@ class Settings(BaseSettings):
     PRICE_UPLOAD_MAX_MB: int = 10
     # Reverse geocoding (GPS -> pin code). Nominatim policy wants a real contact in the UA.
     GEOCODER_URL: str = "https://nominatim.openstreetmap.org/reverse"
-    GEOCODER_USER_AGENT: str = "Jeevan/1.0 (contact: admin@jeevan.example)"
+    GEOCODER_USER_AGENT: str = "GenkiServices/1.0 (contact: admin@genkiservices.example)"
     PRICE_UPLOAD_MAX_ERRORS_RETURNED: int = 5000
     PRICE_UPLOAD_DIR: str = "./data/price_uploads"  # temp files + undo logs
     PRICE_UPLOAD_KEEP_HOURS: int = 24  # unconfirmed preview files are deleted after this
@@ -96,7 +96,7 @@ class Settings(BaseSettings):
     # Payments. "mock" = built-in test gateway (no real money moves). To go live,
     # add a Razorpay provider in app/services/payments/ and set PAYMENT_PROVIDER=razorpay.
     PAYMENT_PROVIDER: str = "mock"
-    PAYMENT_MOCK_SECRET: str = "jeevan-mock-gateway-secret"
+    PAYMENT_MOCK_SECRET: str = "genki-mock-gateway-secret"
     PAYMENT_CURRENCY: str = "INR"
 
     # Login protection
@@ -116,6 +116,18 @@ class Settings(BaseSettings):
     # Payments (Stripe architecture — plug real keys in later)
     STRIPE_SECRET_KEY: str = ""
     STRIPE_WEBHOOK_SECRET: str = ""
+
+    # Email (Brevo) — used to deliver OTP codes. On Render's free plan outbound SMTP
+    # ports are blocked, so the HTTPS API (BREVO_API_KEY) is the one to use there.
+    OTP_CHANNEL: str = "email"  # "email" | "sms" | "both"
+    BREVO_API_KEY: str = ""  # Brevo -> SMTP & API -> API Keys (starts with xkeysib-)
+    MAIL_FROM_EMAIL: str = ""  # must be a verified sender in Brevo
+    MAIL_FROM_NAME: str = "Genki Services"
+    # Optional SMTP fallback (local PC or a paid Render plan only):
+    BREVO_SMTP_HOST: str = "smtp-relay.brevo.com"
+    BREVO_SMTP_PORT: int = 587
+    BREVO_SMTP_LOGIN: str = ""
+    BREVO_SMTP_PASSWORD: str = ""
 
     # SMS notifications (Twilio) — if left blank, SMS sending falls back to
     # logging the message to the console instead of failing, so the app

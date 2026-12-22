@@ -38,7 +38,7 @@ logging.basicConfig(
 
 app = FastAPI(
     title=settings.APP_NAME,
-    description="REST API powering the Jeevan platform — auth, patients, "
+    description="REST API powering the Genki Services platform — auth, patients, "
     "doctors and bookings, with more modules added incrementally.",
     version="0.1.0",
     docs_url="/docs",
@@ -60,7 +60,7 @@ def on_startup() -> None:
     # Alembic migrations once the schema changes often.
     Base.metadata.create_all(bind=engine)
     if settings.ENVIRONMENT == "production" and settings.PAYMENT_PROVIDER == "mock":
-        logging.getLogger("jeevan.payments").warning(
+        logging.getLogger("genki.payments").warning(
             "PAYMENT_PROVIDER=mock in production: online payments are simulated, no real money is collected."
         )
     ensure_columns(engine)

@@ -410,6 +410,11 @@ function OrderRow({
         >
           {STATUS_LABEL[order.status]}
         </span>
+        {order.rider_issue && (
+          <p className="mt-1 max-w-[230px] text-[11.5px] font-medium leading-snug text-amber-700">
+            ⚠ Rider reported: {order.rider_issue}
+          </p>
+        )}
       </td>
       <td className="px-4 py-2.5">
         {order.status === "pending" ? (

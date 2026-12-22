@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_password, verify_password
 from app.models.order import OTPPurpose, OTPVerification
+from app.core.config import settings
+from app.services.email import send_otp_email
 from app.services.sms import send_sms
 
 logger = logging.getLogger("healthcareplus.otp")
@@ -20,7 +22,7 @@ _PURPOSE_LABELS: dict[OTPPurpose, str] = {
     OTPPurpose.LAB_DROPOFF: "lab drop-off",
     OTPPurpose.ADMIN_LOGIN: "admin login",
     OTPPurpose.PASSWORD_RESET: "password reset",
-    OTPPurpose.PHONE_VERIFY: "phone verification",
+    OTPPurpose.PHONE_VERIFY: "account verification",
 }
 
 
@@ -32,13 +34,15 @@ def create_and_send_otp(
     db: Session,
     *,
     purpose: OTPPurpose,
-    to_phone: str,
+    to_email: str | None = None,
+    to_phone: str | None = None,
     order_id: str | None = None,
     user_id: str | None = None,
     lab_company_id: str | None = None,
 ) -> OTPVerification:
     """Generate a fresh OTP, invalidate any older unverified OTP for the same
-    purpose/order(/lab), store a bcrypt hash of it (never plaintext), and SMS it.
+    purpose/order(/lab), store a bcrypt hash of it (never plaintext), and send it
+    by email (default), SMS, or both, per settings.OTP_CHANNEL.
     """
     # Invalidate any still-pending OTP of the same purpose for the same order/user/lab.
     stale_query = db.query(OTPVerification).filter(
@@ -69,11 +73,15 @@ def create_and_send_otp(
     db.refresh(record)
 
     label = _PURPOSE_LABELS.get(purpose, purpose.value)
-    message = (
-        f"Jeevan: Your OTP for {label} is {code}. "
-        f"Valid for {OTP_EXPIRE_MINUTES} minutes. Do not share this code with anyone."
-    )
-    send_sms(to_phone, message)
+    channel = settings.OTP_CHANNEL.lower()
+    if channel in ("email", "both") and to_email:
+        send_otp_email(to_email, label, code, OTP_EXPIRE_MINUTES)
+    if channel in ("sms", "both") and to_phone:
+        send_sms(
+            to_phone,
+            f"Genki Services: Your OTP for {label} is {code}. "
+            f"Valid for {OTP_EXPIRE_MINUTES} minutes. Do not share this code with anyone.",
+        )
 
     return record
 

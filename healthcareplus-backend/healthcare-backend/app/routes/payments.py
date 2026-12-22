@@ -30,7 +30,7 @@ from app.schemas.payment import (
 )
 from app.services.payments import get_provider, service
 from app.services.payments.mock import MockProvider
-from app.services.sms import send_sms
+from app.services.notify import notify_user
 
 router = APIRouter(prefix="/payments", tags=["Payments"])
 _limit = Depends(rate_limit("payments", 30, 60))
@@ -207,9 +207,11 @@ def verify_payment(
         db, payment, current_user, payload.provider_payment_id, payload.provider_signature
     )
     if not was_paid:
-        send_sms(
-            current_user.phone,
-            f"Jeevan: Payment of Rs.{payment.amount:.0f} received. Receipt {payment.receipt_no}. Thank you!",
+        notify_user(
+            to_email=current_user.email,
+            to_phone=current_user.phone,
+            subject="Payment received",
+            message=f"Genki Services: Payment of Rs.{payment.amount:.0f} received. Receipt {payment.receipt_no}. Thank you!",
         )
     return payment
 
@@ -350,7 +352,7 @@ def admin_export(
     return Response(
         content=buf.getvalue(),
         media_type="text/csv",
-        headers={"Content-Disposition": 'attachment; filename="jeevan-payments.csv"'},
+        headers={"Content-Disposition": 'attachment; filename="genki-payments.csv"'},
     )
 
 

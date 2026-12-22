@@ -68,8 +68,8 @@ function ForgotPasswordForm() {
           </div>
           <h1 className="mt-5 font-display text-2xl font-semibold text-ink">Reset your password</h1>
           <p className="mt-1.5 text-[13.5px] text-ink-soft">
-            {step === "email" && "Enter your account email. We'll text a code to the phone number on the account."}
-            {step === "reset" && "Enter the 6-digit code we texted you and choose a new password."}
+            {step === "email" && "Enter your account email. We'll email a 6-digit code to that address."}
+            {step === "reset" && "Enter the 6-digit code we emailed you and choose a new password."}
             {step === "done" && "All set."}
           </p>
         </div>

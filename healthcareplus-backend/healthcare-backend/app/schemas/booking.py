@@ -35,4 +35,9 @@ class BookingOut(BaseModel):
     notes: str | None
     status: BookingStatus
     created_at: datetime
+    # Contact details for the admin panel (a patient sees only their own).
+    patient_name: str | None = None
+    patient_phone: str | None = None
+    patient_email: str | None = None
+    doctor_name: str | None = None
     payment: PaymentBrief | None = None

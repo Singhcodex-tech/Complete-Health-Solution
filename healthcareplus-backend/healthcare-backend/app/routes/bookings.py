@@ -9,7 +9,7 @@ from app.services.payments import service as payment_service
 from app.services.service_pricing import SERVICE_PRICES_RUPEES, price_rupees_for
 from app.models.user import User, UserRole
 from app.schemas.booking import BookingCreate, BookingOut, BookingStatusUpdate
-from app.services.sms import send_booking_confirmation_sms
+from app.services.notify import notify_user
 
 router = APIRouter(prefix="/bookings", tags=["Bookings"])
 
@@ -38,13 +38,30 @@ def create_booking(
     db.commit()
     db.refresh(booking)
 
-    # Fire-and-forget: never let an SMS failure break the booking itself.
-    send_booking_confirmation_sms(
+    # Best-effort: a mail/SMS failure must never break the booking itself.
+    service_name = booking.service_slug.replace("-", " ").title()
+    notify_user(
+        to_email=current_user.email,
         to_phone=current_user.phone,
-        service_name=booking.service_slug.replace("-", " ").title(),
-        date=str(booking.preferred_date),
-        time=str(booking.preferred_time),
+        subject=f"Booking received: {service_name}",
+        message=(
+            f"Genki Services: Your booking for {service_name} on {booking.preferred_date} at "
+            f"{booking.preferred_time} has been received. Our care team will confirm shortly. "
+            f"For emergencies, call 108."
+        ),
     )
+    # Tell the admins, so a new (or emergency) booking is never missed.
+    tag = "EMERGENCY " if booking.is_emergency else ""
+    for admin in db.query(User).filter(User.role == UserRole.ADMIN, User.is_active.is_(True)).all():
+        notify_user(
+            to_email=admin.email,
+            to_phone=admin.phone,
+            subject=f"{tag}New booking: {service_name}",
+            message=(
+                f"{tag}New booking from {current_user.full_name} ({current_user.phone}): "
+                f"{service_name} on {booking.preferred_date} at {booking.preferred_time}."
+            ),
+        )
 
     return booking
 
@@ -75,8 +92,9 @@ def list_my_bookings(
 @router.get("/", response_model=list[BookingOut])
 def list_all_bookings(
     db: Session = Depends(get_db),
-    _staff: User = Depends(require_roles(UserRole.ADMIN, UserRole.DOCTOR, UserRole.NURSE)),
+    _admin: User = Depends(require_roles(UserRole.ADMIN)),
 ) -> list[Booking]:
+    # Admin only: this exposes every patient's contact details.
     return db.query(Booking).order_by(Booking.created_at.desc()).all()
 
 
@@ -85,12 +103,23 @@ def update_booking_status(
     booking_id: str,
     payload: BookingStatusUpdate,
     db: Session = Depends(get_db),
-    _staff: User = Depends(require_roles(UserRole.ADMIN, UserRole.DOCTOR, UserRole.NURSE)),
+    _admin: User = Depends(require_roles(UserRole.ADMIN)),
 ) -> Booking:
     booking = db.get(Booking, booking_id)
     if booking is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Booking not found")
+    changed = booking.status != payload.status
     booking.status = payload.status
     db.commit()
     db.refresh(booking)
+    if changed and booking.patient is not None and booking.patient.user is not None:
+        u = booking.patient.user
+        service_name = booking.service_slug.replace("-", " ").title()
+        label = payload.status.value.replace("_", " ")
+        notify_user(
+            to_email=u.email,
+            to_phone=u.phone,
+            subject=f"Your {service_name} booking is {label}",
+            message=f"Genki Services: Your booking for {service_name} on {booking.preferred_date} is now {label}.",
+        )
     return booking

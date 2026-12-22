@@ -86,7 +86,7 @@ export default function PaymentCheckout({
     <Overlay>
       <div className="flex items-center justify-between border-b border-line px-5 py-4">
         <div>
-          <p className="font-display text-[17px] font-semibold text-ink">Jeevan Pay</p>
+          <p className="font-display text-[17px] font-semibold text-ink">Genki Pay</p>
           <p className="text-[12px] text-ink-soft">Receipt {session.receipt_no}</p>
         </div>
         <button

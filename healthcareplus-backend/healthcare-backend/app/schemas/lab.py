@@ -32,6 +32,8 @@ class LabCompanyCreate(BaseModel):
     tagline: str = ""
     established: str = ""
     labs_count: str = ""
+    address: str = ""
+    contact_phone: str = ""
 
 
 class LabCompanyUpdate(BaseModel):
@@ -39,6 +41,8 @@ class LabCompanyUpdate(BaseModel):
     tagline: str | None = None
     established: str | None = None
     labs_count: str | None = None
+    address: str | None = None
+    contact_phone: str | None = None
 
 
 class LabCompanyOut(BaseModel):
@@ -50,4 +54,6 @@ class LabCompanyOut(BaseModel):
     tagline: str
     established: str
     labs_count: str
+    address: str = ""
+    contact_phone: str = ""
     tests: list[LabTestOut] = []

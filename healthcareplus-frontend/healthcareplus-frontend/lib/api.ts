@@ -93,8 +93,14 @@ export type Booking = {
   notes: string | null;
   status: "pending" | "confirmed" | "in_progress" | "completed" | "cancelled";
   created_at: string;
+  patient_name?: string | null;
+  patient_phone?: string | null;
+  patient_email?: string | null;
+  doctor_name?: string | null;
   payment: PaymentBrief | null;
 };
+
+export type BookingStatus = Booking["status"];
 
 export type LabTest = {
   id: string;
@@ -112,6 +118,8 @@ export type LabCompany = {
   tagline: string;
   established: string;
   labs_count: string;
+  address?: string;
+  contact_phone?: string;
   tests: LabTest[];
 };
 
@@ -154,7 +162,16 @@ export type OrderLabDropoff = {
   lab_company_id: string;
   lab_company_name: string;
   verified_at: string | null;
+  lab_address?: string;
+  lab_contact_phone?: string;
 };
+
+export type RiderIssueReason =
+  | "patient_unavailable"
+  | "wrong_address"
+  | "patient_cancelled"
+  | "lab_closed"
+  | "other";
 
 export type PaymentMethod = "cod" | "online";
 export type PaymentStatus = "pending" | "paid" | "failed" | "refunded" | "cancelled";
@@ -268,6 +285,10 @@ export type Order = {
   picked_up_at: string | null;
   at_lab_at: string | null;
   completed_at: string | null;
+  patient_name?: string | null;
+  patient_phone?: string | null;
+  rider_issue?: string | null;
+  rider_issue_at?: string | null;
   items: OrderItem[];
   lab_dropoffs: OrderLabDropoff[];
   payment: PaymentBrief | null;
@@ -632,6 +653,17 @@ export const api = {
     mine: (token: string) =>
       request<Booking[]>("/api/v1/bookings/me", { token }),
 
+    /** Admin: every booking, newest first, with patient contact details. */
+    all: (token: string) => request<Booking[]>("/api/v1/bookings/", { token }),
+
+    /** Admin: move a booking to a new status (the patient is notified by email). */
+    updateStatus: (token: string, bookingId: string, status: BookingStatus) =>
+      request<Booking>(`/api/v1/bookings/${bookingId}/status`, {
+        method: "PATCH",
+        token,
+        body: JSON.stringify({ status }),
+      }),
+
     /** Starting price in rupees for each service that takes payment at booking. */
     pricing: () => request<Record<string, number>>("/api/v1/bookings/pricing"),
   },
@@ -641,14 +673,29 @@ export const api = {
 
     createCompany: (
       token: string,
-      payload: { slug: string; name: string; tagline?: string; established?: string; labs_count?: string }
+      payload: {
+        slug: string;
+        name: string;
+        tagline?: string;
+        established?: string;
+        labs_count?: string;
+        address?: string;
+        contact_phone?: string;
+      }
     ) =>
       request<LabCompany>("/api/v1/labs/", { method: "POST", token, body: JSON.stringify(payload) }),
 
     updateCompany: (
       token: string,
       companyId: string,
-      payload: Partial<{ name: string; tagline: string; established: string; labs_count: string }>
+      payload: Partial<{
+        name: string;
+        tagline: string;
+        established: string;
+        labs_count: string;
+        address: string;
+        contact_phone: string;
+      }>
     ) =>
       request<LabCompany>(`/api/v1/labs/${companyId}`, {
         method: "PUT",
@@ -875,7 +922,7 @@ export const api = {
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = "jeevan-payments.csv";
+      a.download = "genki-payments.csv";
       a.click();
       URL.revokeObjectURL(url);
     },
@@ -920,6 +967,13 @@ export const api = {
       request<AnalyticsSummary>("/api/v1/orders/analytics/summary", { token }),
 
     riderMine: (token: string) => request<Order[]>("/api/v1/orders/rider/me", { token }),
+
+    reportIssue: (token: string, orderId: string, reason: RiderIssueReason, note?: string) =>
+      request<Order>(`/api/v1/orders/${orderId}/rider/issue`, {
+        method: "POST",
+        token,
+        body: JSON.stringify({ reason, note: note || null }),
+      }),
 
     requestOtp: (token: string, orderId: string, purpose: OTPPurpose, labCompanyId?: string) =>
       request<{ message: string }>(`/api/v1/orders/${orderId}/otp/request`, {

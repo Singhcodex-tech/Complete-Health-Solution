@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -13,6 +12,13 @@ import {
   Eye,
   Target,
   CheckCircle2,
+  Stethoscope,
+  HeartPulse,
+  TestTube2,
+  Ambulance,
+  PackageSearch,
+  Pill,
+  PhoneCall,
 } from "lucide-react";
 import VitalsDivider from "@/components/VitalsDivider";
 import SectionHeading from "@/components/SectionHeading";
@@ -20,6 +26,15 @@ import OfferTileCard from "@/components/OfferTileCard";
 import FaqItem from "@/components/FaqItem";
 import ContactForm from "@/components/ContactForm";
 import { homeOfferTiles, faqs, partners } from "@/lib/data";
+
+const heroTiles = [
+  { label: "Doctors", sub: "Video or home visit", href: "/doctors", icon: Stethoscope, tint: "primary" },
+  { label: "Home Nursing", sub: "Care at home", href: "/nursing", icon: HeartPulse, tint: "accent" },
+  { label: "Lab Tests", sub: "Sample collection at home", href: "/lab-partners", icon: TestTube2, tint: "primary" },
+  { label: "Ambulance", sub: "Emergency support", href: "/ambulance", icon: Ambulance, tint: "accent" },
+  { label: "Equipment", sub: "Rent or buy", href: "/equipment", icon: PackageSearch, tint: "primary" },
+  { label: "Medicine Delivery", sub: "At your doorstep", href: "/booking?service=medicine-delivery", icon: Pill, tint: "accent" },
+] as const;
 
 const missionPoints = [
   "To bring professional healthcare services to people’s homes.",
@@ -67,12 +82,7 @@ export default function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55 }}
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-paper-raised px-4 py-1.5 text-[12.5px] font-medium text-ink-soft">
-              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-              Trusted across 40+ cities in India
-            </span>
-
-            <h1 className="mt-3 font-display text-[30px] font-semibold leading-[1.12] text-ink sm:mt-4 sm:text-[42px] md:mt-6 lg:text-[52px]">
+            <h1 className="font-display text-[30px] font-semibold leading-[1.12] text-ink sm:text-[42px] lg:text-[52px]">
               Premium healthcare,
               <br />
               <span className="text-primary">delivered home.</span>
@@ -106,32 +116,56 @@ export default function Home() {
             </div>
           </motion.div>
 
-          {/* Hero illustration — desktop only */}
+          {/* Hero service shortcuts — desktop only (phones get the full list right below) */}
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.6, delay: 0.15 }}
-            className="relative mx-auto hidden w-full max-w-[600px] lg:block"
+            className="relative mx-auto hidden w-full max-w-[560px] lg:block"
           >
-            <a
-              href="#services"
-              aria-label="See all our services"
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById("services")?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-              className="block cursor-pointer rounded-[28px] transition-transform duration-300 hover:scale-[1.015] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-            >
-              <Image
-                src="/hero-nurse.webp"
-                alt="Jeevan: your complete health solution at home. Medicine delivery, sample collection, home nurse care, doctor consultation, lab tests and reports, and ambulance support. Click to see all services."
-                width={1400}
-                height={1136}
-                priority
-                sizes="(min-width: 1024px) 600px, 0px"
-                className="h-auto w-full drop-shadow-xl"
-              />
-            </a>
+            <div className="rounded-[28px] border border-line bg-paper-raised p-6 shadow-xl shadow-primary/10">
+              <p className="font-display text-[22px] font-semibold leading-snug text-ink">
+                Your complete health solution, at home
+              </p>
+              <p className="mt-1 text-[13.5px] text-ink-soft">Tap a service to get started.</p>
+
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                {heroTiles.map((t) => (
+                  <Link
+                    key={t.label}
+                    href={t.href}
+                    className="group flex items-center gap-3.5 rounded-2xl border border-line bg-paper p-3.5 transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md hover:shadow-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
+                    <span
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                        t.tint === "accent" ? "bg-accent-soft text-accent" : "bg-primary-soft text-primary"
+                      }`}
+                    >
+                      <t.icon className="h-5 w-5" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[14.5px] font-semibold leading-tight text-ink">{t.label}</span>
+                      <span className="mt-0.5 block text-[12.5px] leading-snug text-ink-soft">{t.sub}</span>
+                    </span>
+                    <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-ink-soft/50 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                  </Link>
+                ))}
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-primary px-5 py-3.5 text-white">
+                <div>
+                  <p className="text-[12.5px] text-white/80">Need help right now?</p>
+                  <p className="text-[15px] font-semibold">Call 9631655055 · 24/7</p>
+                </div>
+                <a
+                  href="tel:9631655055"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 transition-colors hover:bg-white/25"
+                  aria-label="Call us"
+                >
+                  <PhoneCall className="h-5 w-5" />
+                </a>
+              </div>
+            </div>
           </motion.div>
         </div>
 

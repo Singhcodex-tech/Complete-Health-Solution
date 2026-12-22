@@ -14,9 +14,19 @@ import {
   Send,
   ChevronDown,
   Bike,
+  Navigation,
+  Phone,
+  AlertTriangle,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { api, ApiError, type Order, type OrderStatus, type OTPPurpose } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type Order,
+  type OrderStatus,
+  type OTPPurpose,
+  type RiderIssueReason,
+} from "@/lib/api";
 import SectionHeading from "@/components/SectionHeading";
 import { PaymentStatusBadge } from "@/components/payments/PaymentBadge";
 import { rupees } from "@/lib/format";
@@ -74,8 +84,13 @@ export default function RiderDashboardPage() {
       }
     };
     load();
+    // New assignments show up on their own: re-check every 30s while the tab is open.
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, 30000);
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
   }, [token]);
 
@@ -92,7 +107,7 @@ export default function RiderDashboardPage() {
       <GuardCard
         icon={LogIn}
         title="Log in required"
-        message="This dashboard is for Jeevan riders only."
+        message="This dashboard is for Genki Services riders only."
         cta={{ href: "/rider/login", label: "Rider Log In" }}
       />
     );
@@ -139,6 +154,33 @@ export default function RiderDashboardPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Opens Google Maps turn-by-turn to an address (no API key needed). */
+function mapsUrl(address: string) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}&travelmode=driving`;
+}
+
+function ActionLink({
+  href,
+  icon: Icon,
+  label,
+  external,
+}: {
+  href: string;
+  icon: typeof Navigation;
+  label: string;
+  external?: boolean;
+}) {
+  return (
+    <a
+      href={href}
+      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary-soft px-3.5 py-1.5 text-[12.5px] font-semibold text-primary hover:bg-primary/10"
+    >
+      <Icon className="h-3.5 w-3.5" /> {label}
+    </a>
   );
 }
 
@@ -195,10 +237,37 @@ function OrderCard({
             className="overflow-hidden border-t border-line"
           >
             <div className="space-y-3 px-5 py-4">
+              {order.rider_issue && (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-[12.5px] text-amber-900">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>Reported: {order.rider_issue}</span>
+                </div>
+              )}
               <div className="flex items-start gap-2.5 text-[13.5px] text-ink">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" />
                 {order.pickup_address}
               </div>
+              {order.patient_name && (
+                <p className="text-[13.5px] text-ink">
+                  Patient: <span className="font-semibold">{order.patient_name}</span>
+                  {order.patient_phone ? ` · ${order.patient_phone}` : ""}
+                </p>
+              )}
+              {(order.status === "assigned" || order.status === "picked_up") && (
+                <div className="flex flex-wrap gap-2">
+                  {order.status === "assigned" && (
+                    <ActionLink
+                      href={mapsUrl(order.pickup_address)}
+                      icon={Navigation}
+                      label="Navigate to patient"
+                      external
+                    />
+                  )}
+                  {order.patient_phone && (
+                    <ActionLink href={`tel:${order.patient_phone}`} icon={Phone} label="Call patient" />
+                  )}
+                </div>
+              )}
               <div className="flex items-center gap-2.5 text-[13.5px] text-ink">
                 <Clock className="h-4 w-4 shrink-0 text-ink-soft" />
                 {order.pickup_date} at {order.pickup_time}
@@ -230,7 +299,7 @@ function OrderCard({
                   orderId={order.id}
                   purpose="pickup"
                   title="Next step: verify pickup OTP"
-                  hint="Ask the patient for the code sent to their phone."
+                  hint="Ask the patient for the code we emailed them."
                   onVerified={onChange}
                 />
               )}
@@ -249,16 +318,44 @@ function OrderCard({
                         <CheckCircle2 className="h-4 w-4" /> {dropoff.lab_company_name} — dropped off
                       </div>
                     ) : (
+                      <div key={dropoff.lab_company_id} className="space-y-2">
+                        {dropoff.lab_address ? (
+                          <div className="flex items-start gap-2 text-[12.5px] text-ink-soft">
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            {dropoff.lab_address}
+                          </div>
+                        ) : (
+                          <p className="text-[12.5px] text-amber-700">
+                            Lab address not added yet. Ask admin.
+                          </p>
+                        )}
+                        <div className="flex flex-wrap gap-2">
+                          {dropoff.lab_address && (
+                            <ActionLink
+                              href={mapsUrl(`${dropoff.lab_company_name} ${dropoff.lab_address}`)}
+                              icon={Navigation}
+                              label={`Navigate to ${dropoff.lab_company_name}`}
+                              external
+                            />
+                          )}
+                          {dropoff.lab_contact_phone && (
+                            <ActionLink
+                              href={`tel:${dropoff.lab_contact_phone}`}
+                              icon={Phone}
+                              label="Call lab"
+                            />
+                          )}
+                        </div>
                       <OtpStep
-                        key={dropoff.lab_company_id}
                         token={token}
                         orderId={order.id}
                         purpose="lab_dropoff"
                         labCompanyId={dropoff.lab_company_id}
                         title={`Verify drop-off — ${dropoff.lab_company_name}`}
-                        hint="Ask the lab staff to relay the code sent to the patient."
+                        hint="The code was emailed to the patient. Ask the patient or lab staff to read it out."
                         onVerified={onChange}
                       />
+                      </div>
                     )
                   )}
                 </div>
@@ -274,6 +371,15 @@ function OrderCard({
                 </div>
               )}
 
+              {(order.status === "assigned" || order.status === "picked_up") && (
+                <ReportProblem
+                  token={token}
+                  orderId={order.id}
+                  beforePickup={order.status === "assigned"}
+                  onDone={onChange}
+                />
+              )}
+
               {order.status === "pending" && (
                 <div className="mt-2 rounded-xl border border-line bg-paper px-4 py-3 text-[13px] text-ink-soft">
                   Waiting for admin to assign this order.
@@ -283,6 +389,104 @@ function OrderCard({
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+const ISSUE_OPTIONS_BEFORE: { value: RiderIssueReason; label: string }[] = [
+  { value: "patient_unavailable", label: "Patient not available / not answering" },
+  { value: "wrong_address", label: "Wrong or unreachable address" },
+  { value: "patient_cancelled", label: "Patient cancelled" },
+  { value: "other", label: "Other problem" },
+];
+const ISSUE_OPTIONS_AFTER: { value: RiderIssueReason; label: string }[] = [
+  { value: "lab_closed", label: "Lab closed / not accepting samples" },
+  { value: "other", label: "Other problem" },
+];
+
+/** Rider can't finish a step. Before pickup the order goes back to the admin queue. */
+function ReportProblem({
+  token,
+  orderId,
+  beforePickup,
+  onDone,
+}: {
+  token: string;
+  orderId: string;
+  beforePickup: boolean;
+  onDone: () => void;
+}) {
+  const options = beforePickup ? ISSUE_OPTIONS_BEFORE : ISSUE_OPTIONS_AFTER;
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<RiderIssueReason>(options[0].value);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async () => {
+    if (beforePickup && !confirm("Report this problem? The order goes back to the admin and leaves your list.")) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await api.orders.reportIssue(token, orderId, reason, note.trim() || undefined);
+      setOpen(false);
+      setNote("");
+      onDone();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Couldn't send the report.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-amber-700 hover:underline"
+      >
+        <AlertTriangle className="h-3.5 w-3.5" /> Can&apos;t complete this? Report a problem
+      </button>
+    );
+  }
+
+  return (
+    <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3.5">
+      <p className="text-[13px] font-semibold text-amber-900">What went wrong?</p>
+      <select
+        value={reason}
+        onChange={(e) => setReason(e.target.value as RiderIssueReason)}
+        className="w-full rounded-lg border border-line bg-paper-raised px-3 py-2 text-[13.5px] text-ink"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <textarea
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+        maxLength={300}
+        rows={2}
+        placeholder="Add details for the admin (optional)"
+        className="w-full rounded-lg border border-line bg-paper-raised px-3 py-2 text-[13.5px] text-ink"
+      />
+      {error && <p className="text-[12.5px] text-emergency">{error}</p>}
+      <div className="flex gap-2">
+        <button
+          onClick={submit}
+          disabled={busy}
+          className="rounded-full bg-amber-600 px-4 py-1.5 text-[13px] font-semibold text-white hover:bg-amber-700 disabled:opacity-60"
+        >
+          {busy ? "Sending…" : "Send report"}
+        </button>
+        <button onClick={() => setOpen(false)} className="text-[13px] font-medium text-ink-soft hover:underline">
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }

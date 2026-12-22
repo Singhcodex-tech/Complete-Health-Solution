@@ -191,6 +191,8 @@ function AddCompanyForm({
   const [tagline, setTagline] = useState("");
   const [established, setEstablished] = useState("");
   const [labsCount, setLabsCount] = useState("");
+  const [address, setAddress] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -203,11 +205,15 @@ function AddCompanyForm({
         tagline,
         established,
         labs_count: labsCount,
+        address,
+        contact_phone: contactPhone,
       });
       setName("");
       setTagline("");
       setEstablished("");
       setLabsCount("");
+      setAddress("");
+      setContactPhone("");
       setOpen(false);
       onCreated();
     } catch (err) {
@@ -261,6 +267,18 @@ function AddCompanyForm({
                 placeholder="Labs count (e.g. 2,000+ centres)"
                 value={labsCount}
                 onChange={(e) => setLabsCount(e.target.value)}
+                className={`${inputClass} sm:col-span-2`}
+              />
+              <input
+                placeholder="Sample drop-off address (riders navigate here)"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                className={`${inputClass} sm:col-span-2`}
+              />
+              <input
+                placeholder="Lab contact phone (for riders)"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
                 className={`${inputClass} sm:col-span-2`}
               />
               <button
@@ -337,6 +355,13 @@ function CompanyCard({
             className="overflow-hidden border-t border-line"
           >
             <div className="p-5">
+              <LabLocationEditor
+                company={company}
+                token={token}
+                onChange={onChange}
+                onNotice={onNotice}
+                onError={onError}
+              />
               <TestsTable
                 company={company}
                 token={token}
@@ -369,6 +394,64 @@ function CompanyCard({
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+function LabLocationEditor({
+  company,
+  token,
+  onChange,
+  onNotice,
+  onError,
+}: {
+  company: LabCompany;
+  token: string;
+  onChange: () => void;
+  onNotice: (msg: string) => void;
+  onError: (msg: string) => void;
+}) {
+  const [address, setAddress] = useState(company.address ?? "");
+  const [phone, setPhone] = useState(company.contact_phone ?? "");
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await api.labs.updateCompany(token, company.id, { address, contact_phone: phone });
+      onNotice(`${company.name}: drop-off details saved.`);
+      onChange();
+    } catch (err) {
+      onError(err instanceof ApiError ? err.message : "Couldn't save the drop-off details.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="mb-5 rounded-xl border border-line bg-paper p-4">
+      <p className="mb-2 text-[13px] font-semibold text-ink">Rider drop-off details</p>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <input
+          placeholder="Full address (riders get a Navigate button)"
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          className={`${inputClass} sm:col-span-2`}
+        />
+        <input
+          placeholder="Lab phone"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          className={inputClass}
+        />
+      </div>
+      <button
+        onClick={save}
+        disabled={saving}
+        className="mt-3 rounded-full bg-primary px-5 py-2 text-[13px] font-semibold text-white hover:bg-primary-dark disabled:opacity-60"
+      >
+        {saving ? "Saving…" : "Save details"}
+      </button>
     </div>
   );
 }

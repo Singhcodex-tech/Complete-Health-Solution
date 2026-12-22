@@ -74,7 +74,7 @@ function LoginForm() {
         <div className="pointer-events-none absolute -bottom-32 -left-16 h-80 w-80 rounded-full bg-accent/10 blur-3xl" />
 
         <div className="relative">
-          <Link href="/" aria-label="Jeevan home" className="inline-flex">
+          <Link href="/" aria-label="Genki Services home" className="inline-flex">
             <Logo size="xl" tone="light" />
           </Link>
           <h1 className="mt-16 max-w-md font-display text-4xl font-semibold leading-tight text-white">
@@ -257,7 +257,7 @@ function LoginForm() {
               <p className="mt-6 text-center text-[13px] text-ink-soft">
                 {mode === "login" ? (
                   <>
-                    New to Jeevan?{" "}
+                    New to Genki Services?{" "}
                     <button
                       onClick={() => setMode("register")}
                       className="font-semibold text-primary"

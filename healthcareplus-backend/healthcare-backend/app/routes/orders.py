@@ -25,11 +25,12 @@ from app.schemas.order import (
     OTPActionResponse,
     OTPRequestPayload,
     OTPVerifyPayload,
+    RiderIssuePayload,
 )
 from app.services.branch_orders import resolve_branch_items
 from app.services.payments import service as payment_service
 from app.services.otp import OTPError, create_and_send_otp, verify_otp
-from app.services.sms import send_sms
+from app.services.notify import notify_user
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
 
@@ -128,9 +129,11 @@ def create_order(
         if payload.payment_method == PaymentMethod.COD
         else "Please complete your online payment."
     )
-    send_sms(
-        current_user.phone,
-        f"Jeevan: Order placed for {len(tests)} test(s){lab_note}, total Rs.{order.total_amount:.0f}. "
+    notify_user(
+        to_email=current_user.email,
+        to_phone=current_user.phone,
+        subject="Your lab order is placed",
+        message=f"Genki Services: Order placed for {len(tests)} test(s){lab_note}, total Rs.{order.total_amount:.0f}. "
         f"We'll assign a rider for pickup on {order.pickup_date} at {order.pickup_time}. {pay_note}",
     )
 
@@ -188,9 +191,11 @@ def assign_rider(
     db.commit()
     db.refresh(order)
 
-    send_sms(
-        rider.phone,
-        f"Jeevan: New pickup assigned — order #{order.id[:8]}, "
+    notify_user(
+        to_email=rider.email,
+        to_phone=rider.phone,
+        subject="New pickup assigned",
+        message=f"Genki Services: New pickup assigned — order #{order.id[:8]}, "
         f"{order.pickup_date} at {order.pickup_time}, address: {order.pickup_address}.",
     )
     return _load(db, order.id)
@@ -292,6 +297,70 @@ def _order_and_patient(db: Session, order_id: str, rider: User) -> tuple[Order, 
     return order, patient
 
 
+_ISSUE_LABELS = {
+    "patient_unavailable": "Patient not available",
+    "wrong_address": "Wrong or unreachable address",
+    "patient_cancelled": "Patient cancelled",
+    "lab_closed": "Lab closed / not accepting samples",
+    "other": "Other problem",
+}
+
+
+@router.post(
+    "/{order_id}/rider/issue",
+    response_model=OrderOut,
+    dependencies=[Depends(rate_limit("rider-issue", 10, 60))],
+)
+def report_rider_issue(
+    order_id: str,
+    payload: RiderIssuePayload,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles(UserRole.RIDER)),
+) -> Order:
+    """Rider can't complete a step. Before pickup the order goes back to the admin
+    queue (unassigned); after pickup it stays with the rider and admin is alerted."""
+    order, _patient = _order_and_patient(db, order_id, current_user)
+    if order.status not in (OrderStatus.ASSIGNED, OrderStatus.PICKED_UP):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="No problem can be reported at this stage."
+        )
+    before_pickup = order.status == OrderStatus.ASSIGNED
+    allowed = (
+        {"patient_unavailable", "wrong_address", "patient_cancelled", "other"}
+        if before_pickup
+        else {"lab_closed", "other"}
+    )
+    if payload.reason not in allowed:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="That reason doesn't fit this stage."
+        )
+    pay = order.payment
+    if before_pickup and pay is not None and pay.method == "cod" and pay.status == "paid":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You already collected cash for this order. Contact admin first.",
+        )
+
+    label = _ISSUE_LABELS[payload.reason]
+    text = f"{label}" + (f": {payload.note.strip()}" if payload.note and payload.note.strip() else "")
+    order.rider_issue = f"{text} (rider {current_user.full_name})"
+    order.rider_issue_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    if before_pickup:
+        order.rider_id = None
+        order.status = OrderStatus.PENDING
+    db.commit()
+    db.refresh(order)
+
+    for admin in db.query(User).filter(User.role == UserRole.ADMIN, User.is_active.is_(True)).all():
+        notify_user(
+            to_email=admin.email,
+            to_phone=admin.phone,
+            subject=f"Rider issue on order #{order.id[:8]}",
+            message=f"Order #{order.id[:8]}: {order.rider_issue}",
+        )
+    return _load(db, order.id)
+
+
 @router.post(
     "/{order_id}/otp/request",
     response_model=OTPActionResponse,
@@ -331,12 +400,13 @@ def request_order_otp(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="This lab's drop-off is already verified."
             )
 
-    # OTP always goes to the patient's phone — they're the one confirming
+    # OTP always goes to the patient (email by default) — they're the one confirming
     # pickup/dropoff of their own sample, whoever holds the phone at the lab
     # side for lab_dropoff should relay the code to the rider.
     create_and_send_otp(
         db,
         purpose=payload.purpose,
+        to_email=patient_user.email,
         to_phone=patient_user.phone,
         order_id=order.id,
         lab_company_id=payload.lab_company_id,

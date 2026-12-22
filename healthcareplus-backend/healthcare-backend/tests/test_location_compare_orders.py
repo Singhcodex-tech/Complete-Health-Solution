@@ -91,7 +91,7 @@ def test_reverse_geocode_failures(client, monkeypatch):
 
 # ---- ordering from branch prices ----
 def test_order_from_branch_prices(client, db, loaded, patient_with_profile, monkeypatch):
-    monkeypatch.setattr("app.routes.orders.send_sms", lambda *a, **k: None)
+    monkeypatch.setattr("app.routes.orders.notify_user", lambda *a, **k: None)
     d = client.get(f"{P}/compare", params={"pin_code": "800012"}).json()
     ids = {b["name"]: b["id"] for b in d["branches"]}
     t = {r["test_name"]: r["test_id"] for r in d["rows"]}
@@ -118,7 +118,7 @@ def test_order_from_branch_prices(client, db, loaded, patient_with_profile, monk
 
 
 def test_order_rejects_unpriced_pair_and_empty(client, loaded, patient_with_profile, db, monkeypatch):
-    monkeypatch.setattr("app.routes.orders.send_sms", lambda *a, **k: None)
+    monkeypatch.setattr("app.routes.orders.notify_user", lambda *a, **k: None)
     d = client.get(f"{P}/compare", params={"pin_code": "800012"}).json()
     ids = {b["name"]: b["id"] for b in d["branches"]}
     t = {r["test_name"]: r["test_id"] for r in d["rows"]}

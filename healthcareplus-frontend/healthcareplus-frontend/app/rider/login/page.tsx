@@ -9,7 +9,7 @@ export default function RiderLoginPage() {
     <Suspense fallback={null}>
       <OtpLoginForm
         title="Rider Sign In"
-        subtitle="Sample pickup & delivery — Jeevan field app."
+        subtitle="Sample pickup & delivery — Genki Services field app."
         icon={Bike}
         emailPlaceholder="Rider email"
         redirectTo="/rider/dashboard"

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
-import { AtSign, Globe, Mail, MapPin, MessageCircle, PhoneCall, Share2 } from "lucide-react";
+import { AtSign, Globe, Mail, MessageCircle, PhoneCall, Share2 } from "lucide-react";
 
 const columns = [
   {
@@ -37,13 +37,17 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-5 py-14 md:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
-            <Link href="/" aria-label="Jeevan home" className="inline-flex">
+            <Link href="/" aria-label="Genki Services home" className="inline-flex">
               <Logo size="lg" />
             </Link>
             <p className="mt-4 max-w-xs text-[14.5px] leading-relaxed text-ink-soft">
               Premium, on-demand healthcare — doctors, nurses, diagnostics and
               emergency response, brought to your doorstep.
             </p>
+            <p lang="sa" className="mt-3 font-deva text-[17px] font-semibold text-primary">
+              स्वास्थ्यं सर्वार्थसाधनम्
+            </p>
+            <p className="text-[12.5px] text-ink-soft">Health is the means to every goal.</p>
             <div className="mt-5 flex gap-3">
               {[Globe, MessageCircle, Share2, AtSign].map((Icon, i) => (
                 <a
@@ -85,13 +89,10 @@ export default function Footer() {
           <div className="flex items-center gap-2.5">
             <Mail className="h-4 w-4 text-primary" /> care@healthcareplus.in
           </div>
-          <div className="flex items-center gap-2.5">
-            <MapPin className="h-4 w-4 text-primary" /> Available in 40+ cities
-          </div>
         </div>
 
         <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t border-line pt-6 text-[13px] text-ink-soft sm:flex-row">
-          <p>© {new Date().getFullYear()} Jeevan. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Genki Services. All rights reserved.</p>
           <div className="flex gap-5">
             <Link href="#" className="hover:text-primary">Privacy Policy</Link>
             <Link href="#" className="hover:text-primary">Terms of Service</Link>

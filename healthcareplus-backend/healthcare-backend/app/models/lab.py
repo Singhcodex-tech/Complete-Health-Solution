@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Float, ForeignKey, String
+from sqlalchemy import Float, ForeignKey, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -19,6 +19,9 @@ class LabCompany(Base):
     tagline: Mapped[str] = mapped_column(String(255), default="")
     established: Mapped[str] = mapped_column(String(10), default="")
     labs_count: Mapped[str] = mapped_column(String(80), default="")
+    # Where riders drop samples off (shown with a Navigate button) and who to call there.
+    address: Mapped[str] = mapped_column(Text, default="", server_default="")
+    contact_phone: Mapped[str] = mapped_column(String(20), default="", server_default="")
 
     tests: Mapped[list["LabTest"]] = relationship(
         "LabTest", back_populates="company", cascade="all, delete-orphan"

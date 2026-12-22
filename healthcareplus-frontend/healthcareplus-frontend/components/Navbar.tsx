@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X, PhoneCall, LogIn, LogOut, LayoutDashboard, ChevronDown, Stethoscope, FlaskConical, ClipboardList, Search, IndianRupee, ShoppingBag, PackageCheck, type LucideIcon } from "lucide-react";
+import { Menu, X, PhoneCall, LogIn, LogOut, LayoutDashboard, ChevronDown, Stethoscope, FlaskConical, ClipboardList, CalendarCheck, Search, IndianRupee, ShoppingBag, PackageCheck, type LucideIcon } from "lucide-react";
 import HeaderSearch from "@/components/HeaderSearch";
 import Logo from "@/components/Logo";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,6 +23,7 @@ const adminLinks = [
   { href: "/admin/doctors", label: "Doctors", icon: Stethoscope },
   { href: "/admin/labs", label: "Labs", icon: FlaskConical },
   { href: "/admin/orders", label: "Orders", icon: ClipboardList },
+  { href: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
   { href: "/admin/payments", label: "Payments", icon: IndianRupee },
 ];
 
@@ -85,7 +86,7 @@ export default function Navbar() {
       }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-5 md:px-8">
-        <Link href="/" aria-label="Jeevan home" className="flex shrink-0 items-center mr-6 lg:mr-10">
+        <Link href="/" aria-label="Genki Services home" className="flex shrink-0 items-center mr-6 lg:mr-10">
           <Logo priority />
         </Link>
 

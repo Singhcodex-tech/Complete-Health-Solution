@@ -76,6 +76,9 @@ class Order(Base):
     picked_up_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     at_lab_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Set when the rider reports a problem (patient unavailable, wrong address, ...).
+    rider_issue: Mapped[str | None] = mapped_column(Text, nullable=True)
+    rider_issue_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     patient: Mapped["Patient"] = relationship("Patient")
     rider: Mapped["User"] = relationship("User")
@@ -93,6 +96,16 @@ class Order(Base):
     payment: Mapped["Payment | None"] = relationship(  # noqa: F821
         "Payment", back_populates="order", uselist=False, lazy="joined"
     )
+
+    @property
+    def patient_name(self) -> str | None:
+        user = self.patient.user if self.patient is not None else None
+        return user.full_name if user is not None else None
+
+    @property
+    def patient_phone(self) -> str | None:
+        user = self.patient.user if self.patient is not None else None
+        return user.phone if user is not None else None
 
 
 class OrderItem(Base):
@@ -138,6 +151,15 @@ class OrderLabDropoff(Base):
     verified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     order: Mapped["Order"] = relationship("Order", back_populates="lab_dropoffs")
+    lab_company: Mapped["LabCompany"] = relationship("LabCompany")  # noqa: F821
+
+    @property
+    def lab_address(self) -> str:
+        return self.lab_company.address if self.lab_company is not None else ""
+
+    @property
+    def lab_contact_phone(self) -> str:
+        return self.lab_company.contact_phone if self.lab_company is not None else ""
 
 
 class OTPVerification(Base):

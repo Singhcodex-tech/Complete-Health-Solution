@@ -41,7 +41,7 @@ class LoginOTPPendingResponse(BaseModel):
     otp_required: bool = True
     user_id: str
     role: UserRole | None = None
-    message: str = "OTP sent to your registered phone number."
+    message: str = "OTP sent to your registered email."
 
 
 class LoginOTPVerifyRequest(BaseModel):

@@ -50,8 +50,8 @@ export default function PhoneVerifyCard() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <Smartphone className="h-5 w-5 shrink-0 text-primary" />
         <div className="min-w-0 flex-1 basis-56">
-          <p className="text-[14px] font-semibold leading-tight text-ink">Verify your phone number</p>
-          <p className="text-[12.5px] leading-snug text-ink-soft">We&apos;ll text a code to {user.phone}.</p>
+          <p className="text-[14px] font-semibold leading-tight text-ink">Verify your account</p>
+          <p className="text-[12.5px] leading-snug text-ink-soft">We&apos;ll email a code to {user.email}.</p>
         </div>
 
         {!sent ? (

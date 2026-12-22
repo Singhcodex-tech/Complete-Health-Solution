@@ -14,6 +14,10 @@ ADD_COLUMNS = [
     ("tests", "category", "VARCHAR(80)"),
     ("users", "phone_verified", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("users", "password_changed_at", "TIMESTAMP"),
+    ("lab_companies", "address", "TEXT NOT NULL DEFAULT ''"),
+    ("lab_companies", "contact_phone", "VARCHAR(20) NOT NULL DEFAULT ''"),
+    ("orders", "rider_issue", "TEXT"),
+    ("orders", "rider_issue_at", "TIMESTAMP"),
 ]
 
 # New values for the existing Postgres enum type (SQLite stores plain text, nothing to do).
